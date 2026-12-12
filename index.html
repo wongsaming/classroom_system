@@ -14,6 +14,29 @@
       padding: 20px;
     }
     .container { max-width: 1000px; margin: auto; position: relative; }
+
+    /* แถบแจ้งเตือนเน็ตหลุดด้านบน (แสดงเมื่อโหลดเสร็จแล้วแต่เน็ตหลุดภายหลัง) */
+    .offline-banner {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      background-color: #e74c3c;
+      color: #fff;
+      text-align: center;
+      padding: 10px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      z-index: 9999;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+      animation: slideDown 0.3s ease;
+    }
+    @keyframes slideDown {
+      from { transform: translateY(-100%); }
+      to { transform: translateY(0); }
+    }
+    body.has-offline-banner { padding-top: 58px; }
     
     /* หน้าจอโหลดเริ่มต้นและหน้าจอรอคิว */
     .loading-screen {
@@ -40,6 +63,51 @@
       0%, 100% { opacity: 0.4; }
       50% { opacity: 1; }
     }
+
+    /* หน้าจอเต็มเมื่อเน็ตหลุดและยังโหลดข้อมูลไม่เสร็จ */
+    .offline-full-screen {
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-height: 75vh;
+      text-align: center;
+      background: #fff;
+      border-radius: 16px;
+      padding: 40px 25px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.06);
+      border: 2px solid #fadbd8;
+    }
+    .offline-icon {
+      font-size: 3.5rem;
+      margin-bottom: 15px;
+    }
+    .offline-full-title {
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: #c0392b;
+      margin-bottom: 8px;
+    }
+    .offline-full-desc {
+      font-size: 1rem;
+      color: #7f8c8d;
+      margin-bottom: 22px;
+      line-height: 1.5;
+    }
+    .btn-retry {
+      background-color: #e74c3c;
+      color: #fff;
+      border: none;
+      border-radius: 25px;
+      padding: 10px 26px;
+      font-family: 'Prompt', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(231, 76, 60, 0.3);
+      transition: background 0.2s;
+    }
+    .btn-retry:hover { background-color: #c0392b; }
 
     /* กล่องแสดงคิว */
     .queue-box {
@@ -339,19 +407,31 @@
 </head>
 <body>
 
+<!-- แถบแจ้งเตือนด้านบน (จะโผล่เมื่อโหลดข้อมูลเสร็จแล้ว แต่เน็ตหลุดภายหลัง) -->
+<div id="offline-banner" class="offline-banner">
+  ⚠️ โปรดตรวจสอบการเชื่อมต่ออินเทอร์เน็ต (กำลังพยายามเชื่อมต่อใหม่...)
+</div>
+
 <div class="container">
   <!-- 1. หน้าจอโหลดเริ่มต้น + ระบบจัดคิว -->
   <div id="loading" class="loading-screen">
     <div class="loading-title">ระบบประจำห้องเรียน</div>
     <div id="loading-status-text" class="loading-sub">กำลังโหลด...</div>
     
-    <!-- กล่องแสดงสถานะคิว (จะโผล่เมื่อมีคนเข้าพร้อมกันเกินโควตาที่ตั้งไว้) -->
     <div id="queue-box" class="queue-box">
       <div class="queue-badge">🚦 ระบบจัดคิวอัตโนมัติ</div>
       <div style="font-size:1rem; color:#2c3e50;">ขณะนี้มีผู้ใช้งานเต็มจำนวน กรุณารอสักครู่</div>
       <div class="queue-number">คิวที่ <span id="queue-pos">-</span></div>
       <div class="queue-desc">ระบบกำลังตรวจสอบคิวให้คุณอัตโนมัติ<br>กรุณาอย่าปิดหน้านี้ ข้อมูลจะแสดงทันทีเมื่อถึงคิวของคุณ</div>
     </div>
+  </div>
+
+  <!-- 1.5 หน้าจอเต็มเมื่อเชื่อมต่อไม่ได้ และยังโหลดข้อมูลไม่เสร็จ -->
+  <div id="offline-screen" class="offline-full-screen">
+    <div class="offline-icon">📡</div>
+    <div class="offline-full-title">โปรดตรวจสอบการเชื่อมต่ออินเทอร์เน็ต</div>
+    <div class="offline-full-desc">ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้ในขณะนี้<br>กรุณาตรวจสอบสัญญาณ Wi-Fi หรืออินเทอร์เน็ตมือถือของคุณ</div>
+    <button class="btn-retry" onclick="manualRetryConnect()">🔄 ลองเชื่อมต่ออีกครั้ง</button>
   </div>
 
   <!-- 2. กรณีไม่มีห้องที่ตั้งค่าครบ -->
@@ -433,23 +513,110 @@
   // =========================================================
 
   let appData = null;
+  let isInitialLoadComplete = false; // เช็กว่าโหลดข้อมูลครั้งแรกสำเร็จหรือยัง
   let currentRoom = "";
   let currentWeek = "w1";
   let myTicket = 't_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
 
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.table-scroll-area').forEach(enableEnhancedTableScroll);
-    fetchDataWithQueue();
+    
+    // ตรวจจับสถานะเน็ตของเบราว์เซอร์แบบทันที (Online / Offline Events)
+    window.addEventListener('offline', () => handleConnectionLoss());
+    window.addEventListener('online', () => {
+      if (!isInitialLoadComplete) {
+        manualRetryConnect();
+      } else {
+        sendHeartbeatPing();
+      }
+    });
+
+    if (!navigator.onLine) {
+      handleConnectionLoss();
+    } else {
+      fetchDataWithQueue();
+    }
+
+    // ส่งสัญญาณรายงานตัวว่ากำลังเปิดหน้าเว็บใช้งานอยู่ทุก 12 วินาที
+    setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        sendHeartbeatPing();
+      }
+    }, 12000);
+
+    // แจ้งออกทันทีเมื่อปิดแท็บหรือปิดเบราว์เซอร์
+    window.addEventListener('beforeunload', () => {
+      const leaveUrl = `${API_URL}?key=${encodeURIComponent(GITHUB_SECRET_KEY)}&action=leave&ticket=${encodeURIComponent(myTicket)}`;
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon(leaveUrl);
+      }
+    });
   });
 
-  // 🚦 ฟังก์ชันเชื่อมต่อหลังบ้านพร้อมระบบจัดคิวอัตโนมัติ
+  // จัดการ UI เมื่อเชื่อมต่ออินเทอร์เน็ตไม่ได้ (แยกตามสถานะการโหลด)
+  function handleConnectionLoss() {
+    if (!isInitialLoadComplete) {
+      // ยังโหลดไม่เสร็จ -> แสดงหน้าจอเต็ม "โปรดตรวจสอบการเชื่อมต่ออินเทอร์เน็ต"
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('offline-screen').style.display = 'flex';
+    } else {
+      // โหลดเสร็จแล้ว -> แสดงแถบแจ้งเตือนสีแดงด้านบนสุด
+      document.getElementById('offline-banner').style.display = 'block';
+      document.body.classList.add('has-offline-banner');
+    }
+  }
+
+  // จัดการ UI เมื่อเชื่อมต่ออินเทอร์เน็ตกลับมาสำเร็จ
+  function handleConnectionRestored() {
+    document.getElementById('offline-screen').style.display = 'none';
+    document.getElementById('offline-banner').style.display = 'none';
+    document.body.classList.remove('has-offline-banner');
+  }
+
+  // กดปุ่มลองเชื่อมต่ออีกครั้ง (กรณีค้างหน้า Offline ตอนเริ่มต้น)
+  function manualRetryConnect() {
+    document.getElementById('offline-screen').style.display = 'none';
+    document.getElementById('loading').style.display = 'flex';
+    document.getElementById('loading-status-text').style.display = 'block';
+    document.getElementById('loading-status-text').innerText = 'กำลังเชื่อมต่อใหม่...';
+    fetchDataWithQueue();
+  }
+
+  // ส่ง Ping เช็กการเชื่อมต่อและรายงานตัวออนไลน์
+  async function sendHeartbeatPing() {
+    if (!navigator.onLine) {
+      handleConnectionLoss();
+      return;
+    }
+    try {
+      const pingUrl = `${API_URL}?key=${encodeURIComponent(GITHUB_SECRET_KEY)}&action=ping&ticket=${encodeURIComponent(myTicket)}`;
+      const res = await fetch(pingUrl);
+      if (res.ok) {
+        handleConnectionRestored();
+      } else {
+        handleConnectionLoss();
+      }
+    } catch (e) {
+      handleConnectionLoss();
+    }
+  }
+
   async function fetchDataWithQueue() {
+    if (!navigator.onLine) {
+      handleConnectionLoss();
+      setTimeout(fetchDataWithQueue, 3000);
+      return;
+    }
+
     try {
       const url = `${API_URL}?key=${encodeURIComponent(GITHUB_SECRET_KEY)}&action=fetch&ticket=${encodeURIComponent(myTicket)}`;
       const res = await fetch(url);
       const result = await res.json();
 
+      handleConnectionRestored();
+
       if (result.status === 'queued') {
+        document.getElementById('loading').style.display = 'flex';
         document.getElementById('loading-status-text').style.display = 'none';
         document.getElementById('queue-box').style.display = 'block';
         document.getElementById('queue-pos').innerText = result.position;
@@ -460,6 +627,7 @@
 
       if (result.status === 'ok') {
         appData = result.payload;
+        isInitialLoadComplete = true; // ยืนยันว่าโหลดเสร็จสมบูรณ์แล้ว
         document.getElementById('loading').style.display = 'none';
 
         document.getElementById('global-files-table').innerHTML = buildFilesTableHTML(
@@ -488,6 +656,7 @@
         document.getElementById('loading-status-text').innerText = 'เกิดข้อผิดพลาดในการโหลดข้อมูล กรุณารีเฟรชหน้าเว็บ';
       }
     } catch (err) {
+      handleConnectionLoss();
       setTimeout(fetchDataWithQueue, 3000);
     }
   }
