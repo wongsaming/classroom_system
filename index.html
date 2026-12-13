@@ -582,31 +582,109 @@
     fetchDataWithQueue();
   }
 
-  // ส่ง Ping เช็กการเชื่อมต่อและรายงานตัวออนไลน์
+  let pingFailCount = 0;
+
   async function sendHeartbeatPing() {
     if (!navigator.onLine) {
-      handleConnectionLoss();
+      handleConnectionLoss("ไม่มีสัญญาณอินเทอร์เน็ต");
       return;
     }
     try {
       const pingUrl = `${API_URL}?key=${encodeURIComponent(GITHUB_SECRET_KEY)}&action=ping&ticket=${encodeURIComponent(myTicket)}`;
       const res = await fetch(pingUrl);
       if (res.ok) {
+        pingFailCount = 0;
         handleConnectionRestored();
       } else {
-        handleConnectionLoss();
+        pingFailCount++;
+        if (pingFailCount >= 2) handleConnectionLoss("เซิร์ฟเวอร์ตอบกลับผิดปกติ (HTTP " + res.status + ")");
       }
     } catch (e) {
-      handleConnectionLoss();
+      pingFailCount++;
+      if (pingFailCount >= 2) handleConnectionLoss("ไม่สามารถติดต่อ API ได้ (เช็ก API_URL หรือสิทธิ์ Anyone)");
+    }
+  }
+
+  function handleConnectionLoss(reasonText) {
+    if (!isInitialLoadComplete) {
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('offline-screen').style.display = 'flex';
+      if (reasonText) {
+        document.querySelector('.offline-full-desc').innerHTML = 
+          `ไม่สามารถโหลดข้อมูลได้ในขณะนี้<br><span style="color:#e74c3c; font-size:0.85rem;">สาเหตุ: ${reasonText}</span>`;
+      }
+    } else {
+      const banner = document.getElementById('offline-banner');
+      banner.innerText = `⚠️ ระบบมีปัญหา${reasonText ? ' (' + reasonText + ')' : ''} — กำลังพยายามเชื่อมต่อใหม่...`;
+      banner.style.display = 'block';
+      document.body.classList.add('has-offline-banner');
     }
   }
 
   async function fetchDataWithQueue() {
     if (!navigator.onLine) {
-      handleConnectionLoss();
+      handleConnectionLoss("เบราว์เซอร์ออฟไลน์");
       setTimeout(fetchDataWithQueue, 3000);
       return;
     }
+
+    if (!API_URL || API_URL.includes('ใส่_URL_ของ')) {
+      handleConnectionLoss("ยังไม่ได้ใส่ลิงก์ API_URL ในไฟล์ index.html");
+      return;
+    }
+
+    try {
+      const url = `${API_URL}?key=${encodeURIComponent(GITHUB_SECRET_KEY)}&action=fetch&ticket=${encodeURIComponent(myTicket)}`;
+      const res = await fetch(url);
+      
+      if (!res.ok) {
+        handleConnectionLoss("HTTP Error " + res.status);
+        setTimeout(fetchDataWithQueue, 3000);
+        return;
+      }
+
+      const result = await res.json();
+      handleConnectionRestored();
+
+      if (result.status === 'queued') {
+        document.getElementById('loading').style.display = 'flex';
+        document.getElementById('loading-status-text').style.display = 'none';
+        document.getElementById('queue-box').style.display = 'block';
+        document.getElementById('queue-pos').innerText = result.position;
+        setTimeout(fetchDataWithQueue, 2500);
+        return;
+      }
+
+      if (result.status === 'ok') {
+        appData = result.payload;
+        isInitialLoadComplete = true;
+        document.getElementById('loading').style.display = 'none';
+
+        document.getElementById('global-files-table').innerHTML = buildFilesTableHTML(
+          appData.globalFiles, "ยังไม่มีไฟล์ในหมวดหมู่นี้", true
+        );
+
+        if (!appData.rooms || appData.rooms.length === 0) {
+          document.getElementById('no-room-screen').style.display = 'block';
+          return;
+        }
+
+        document.getElementById('main-page').style.display = 'block';
+        currentRoom = appData.rooms[0];
+        buildRoomMenu(appData.rooms);
+        renderRoom(currentRoom);
+
+        setInterval(() => {
+          if (currentWeek === 'w1') renderWeekTables(currentWeek);
+        }, 30000);
+      } else {
+        handleConnectionLoss(result.message || "รหัสลับไม่ถูกต้อง หรือข้อมูลผิดพลาด");
+      }
+    } catch (err) {
+      handleConnectionLoss("เชื่อมต่อ API ไม่สำเร็จ (ลิงก์ผิด / ยังไม่เปิดสิทธิ์ Anyone / เน็ตหลุด)");
+      setTimeout(fetchDataWithQueue, 3000);
+    }
+  }
 
     try {
       const url = `${API_URL}?key=${encodeURIComponent(GITHUB_SECRET_KEY)}&action=fetch&ticket=${encodeURIComponent(myTicket)}`;
