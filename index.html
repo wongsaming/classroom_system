@@ -6,6 +6,7 @@
   <title>ระบบประจำห้องเรียน</title>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600&display=swap" rel="stylesheet">
   <style>
+    /* บรรทัดที่ 9 - 335: สไตล์หน้าบ้านและแถบโหลดเปอร์เซ็นต์ */
     body {
       font-family: 'Prompt', sans-serif;
       background-color: #f4f7f6;
@@ -15,13 +16,11 @@
     }
     .container { max-width: 1000px; margin: auto; position: relative; }
 
-    /* แถบแจ้งเตือนเน็ตหลุดด้านบน (แสดงเมื่อโหลดเสร็จแล้วแต่เน็ตหลุดภายหลัง) */
+    /* แถบแจ้งเตือนระบบมีปัญหาด้านบน */
     .offline-banner {
       display: none;
       position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
+      top: 0; left: 0; right: 0;
       background-color: #e74c3c;
       color: #fff;
       text-align: center;
@@ -38,7 +37,7 @@
     }
     body.has-offline-banner { padding-top: 58px; }
     
-    /* หน้าจอโหลดเริ่มต้นและหน้าจอรอคิว */
+    /* หน้าจอโหลดเริ่มต้น + แถบเปอร์เซ็นต์ */
     .loading-screen {
       display: flex;
       flex-direction: column;
@@ -55,16 +54,38 @@
       margin-bottom: 10px;
     }
     .loading-sub {
-      font-size: 1.15rem;
+      font-size: 1.05rem;
       color: #7f8c8d;
-      animation: fadeText 1.5s infinite ease-in-out;
+      margin-bottom: 16px;
     }
-    @keyframes fadeText {
-      0%, 100% { opacity: 0.4; }
-      50% { opacity: 1; }
+    .user-progress-wrap {
+      width: 100%;
+      max-width: 340px;
+      margin: 0 auto 10px auto;
+    }
+    .user-progress-pct {
+      font-size: 1.35rem;
+      font-weight: 600;
+      color: #2980b9;
+      margin-bottom: 6px;
+    }
+    .user-progress-track {
+      width: 100%;
+      height: 14px;
+      background-color: #dfe6e9;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .user-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #3498db, #2ecc71);
+      border-radius: 10px;
+      transition: width 0.25s ease;
     }
 
-    /* หน้าจอเต็มเมื่อเน็ตหลุดและยังโหลดข้อมูลไม่เสร็จ */
+    /* หน้าจอเต็มเมื่อระบบมีปัญหาและยังโหลดข้อมูลไม่เสร็จ */
     .offline-full-screen {
       display: none;
       flex-direction: column;
@@ -78,22 +99,9 @@
       box-shadow: 0 6px 20px rgba(0,0,0,0.06);
       border: 2px solid #fadbd8;
     }
-    .offline-icon {
-      font-size: 3.5rem;
-      margin-bottom: 15px;
-    }
-    .offline-full-title {
-      font-size: 1.5rem;
-      font-weight: 600;
-      color: #c0392b;
-      margin-bottom: 8px;
-    }
-    .offline-full-desc {
-      font-size: 1rem;
-      color: #7f8c8d;
-      margin-bottom: 22px;
-      line-height: 1.5;
-    }
+    .offline-icon { font-size: 3.5rem; margin-bottom: 15px; }
+    .offline-full-title { font-size: 1.5rem; font-weight: 600; color: #c0392b; margin-bottom: 8px; }
+    .offline-full-desc { font-size: 1rem; color: #7f8c8d; margin-bottom: 22px; line-height: 1.5; }
     .btn-retry {
       background-color: #e74c3c;
       color: #fff;
@@ -131,17 +139,8 @@
       font-size: 0.95rem;
       margin-bottom: 12px;
     }
-    .queue-number {
-      font-size: 2.8rem;
-      font-weight: 600;
-      color: #2980b9;
-      margin: 5px 0;
-    }
-    .queue-desc {
-      font-size: 0.95rem;
-      color: #555;
-      line-height: 1.5;
-    }
+    .queue-number { font-size: 2.8rem; font-weight: 600; color: #2980b9; margin: 5px 0; }
+    .queue-desc { font-size: 0.95rem; color: #555; line-height: 1.5; }
 
     /* ส่วนหัวและปุ่มจุด 3 จุด */
     .header-bar {
@@ -153,13 +152,7 @@
       padding: 0 40px;
     }
     h1 { text-align: center; color: #2c3e50; margin: 0; font-size: 1.6rem; }
-    
-    .menu-wrapper {
-      position: absolute;
-      right: 0;
-      top: 50%;
-      transform: translateY(-50%);
-    }
+    .menu-wrapper { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
     .dots-btn {
       background: #fff;
       border: 1px solid #dcdde1;
@@ -177,7 +170,6 @@
       transition: background 0.2s;
     }
     .dots-btn:hover { background: #ecf0f1; }
-    
     .dropdown-menu {
       display: none;
       position: absolute;
@@ -192,13 +184,7 @@
       border: 1px solid #eee;
     }
     .dropdown-menu.show { display: block; }
-    .dropdown-header {
-      padding: 8px 15px;
-      font-size: 0.8rem;
-      color: #7f8c8d;
-      background: #f8f9fa;
-      border-bottom: 1px solid #eee;
-    }
+    .dropdown-header { padding: 8px 15px; font-size: 0.8rem; color: #7f8c8d; background: #f8f9fa; border-bottom: 1px solid #eee; }
     .dropdown-item {
       padding: 12px 15px;
       cursor: pointer;
@@ -211,19 +197,9 @@
     }
     .dropdown-item:hover { background: #ebf5fb; color: #2980b9; }
     .dropdown-item.selected { font-weight: 600; color: #2980b9; background: #f0f8ff; }
-    .dropdown-divider {
-      height: 1px;
-      background-color: #eee;
-      margin: 4px 0;
-    }
-    .dropdown-global-file {
-      color: #8e44ad;
-      font-weight: 600;
-    }
-    .dropdown-global-file:hover {
-      background: #f5eef8;
-      color: #732d91;
-    }
+    .dropdown-divider { height: 1px; background-color: #eee; margin: 4px 0; }
+    .dropdown-global-file { color: #8e44ad; font-weight: 600; }
+    .dropdown-global-file:hover { background: #f5eef8; color: #732d91; }
 
     .back-btn {
       background: #fff;
@@ -244,12 +220,7 @@
     }
     .back-btn:hover { background: #ecf0f1; }
 
-    .week-selector {
-      display: flex;
-      justify-content: center;
-      gap: 12px;
-      margin-bottom: 25px;
-    }
+    .week-selector { display: flex; justify-content: center; gap: 12px; margin-bottom: 25px; }
     .week-btn {
       padding: 10px 24px;
       border: 2px solid #2980b9;
@@ -263,11 +234,7 @@
       transition: all 0.2s;
     }
     .week-btn:hover { background-color: #ebf5fb; }
-    .week-btn.active {
-      background-color: #2980b9;
-      color: #fff;
-      box-shadow: 0 4px 8px rgba(41, 128, 185, 0.3);
-    }
+    .week-btn.active { background-color: #2980b9; color: #fff; box-shadow: 0 4px 8px rgba(41, 128, 185, 0.3); }
 
     .card {
       background: #fff;
@@ -276,19 +243,11 @@
       margin-bottom: 25px;
       box-shadow: 0 4px 6px rgba(0,0,0,0.05);
     }
-    h2 {
-      margin-top: 0;
-      color: #2980b9;
-      font-size: 1.3rem;
-      border-bottom: 2px solid #ecf0f1;
-      padding-bottom: 10px;
-    }
+    h2 { margin-top: 0; color: #2980b9; font-size: 1.3rem; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; }
     .card-event h2 { color: #d35400; }
     .card-event th { background-color: #e67e22; }
-
     .card-files h2 { color: #27ae60; }
     .card-files th { background-color: #2ecc71; }
-
     .card-global-files h2 { color: #8e44ad; }
     .card-global-files th { background-color: #8e44ad; }
 
@@ -299,10 +258,7 @@
       -webkit-overflow-scrolling: touch;
       padding-bottom: 6px;
     }
-    .table-scroll-area.dragging {
-      cursor: grabbing;
-      user-select: none;
-    }
+    .table-scroll-area.dragging { cursor: grabbing; user-select: none; }
     .table-scroll-area::-webkit-scrollbar { height: 8px; }
     .table-scroll-area::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 10px; }
     .table-scroll-area::-webkit-scrollbar-thumb { background: #bdc3c7; border-radius: 10px; }
@@ -331,54 +287,18 @@
     }
 
     @keyframes pulseBlueHighlight {
-      0% {
-        background-color: rgba(0, 188, 212, 0.10);
-        box-shadow: inset 0 0 0 1.5px rgba(0, 188, 212, 0.35);
-      }
-      50% {
-        background-color: rgba(0, 188, 212, 0.38);
-        box-shadow: inset 0 0 0 2px rgba(0, 188, 212, 0.50);
-      }
-      100% {
-        background-color: rgba(0, 188, 212, 0.10);
-        box-shadow: inset 0 0 0 1.5px rgba(0, 188, 212, 0.35);
-      }
+      0% { background-color: rgba(0, 188, 212, 0.10); box-shadow: inset 0 0 0 1.5px rgba(0, 188, 212, 0.35); }
+      50% { background-color: rgba(0, 188, 212, 0.38); box-shadow: inset 0 0 0 2px rgba(0, 188, 212, 0.50); }
+      100% { background-color: rgba(0, 188, 212, 0.10); box-shadow: inset 0 0 0 1.5px rgba(0, 188, 212, 0.35); }
     }
-    .current-period {
-      animation: pulseBlueHighlight 4s infinite ease-in-out !important;
-      color: #004d40 !important;
-      font-weight: 600;
-    }
+    .current-period { animation: pulseBlueHighlight 4s infinite ease-in-out !important; color: #004d40 !important; font-weight: 600; }
 
-    .badge {
-      display: inline-block;
-      padding: 3px 8px;
-      font-size: 0.75rem;
-      border-radius: 4px;
-      margin-left: 5px;
-      vertical-align: middle;
-    }
+    .badge { display: inline-block; padding: 3px 8px; font-size: 0.75rem; border-radius: 4px; margin-left: 5px; vertical-align: middle; }
     .badge-yellow { background: #ffc107; color: #000; }
     .badge-blue { background: rgba(0, 188, 212, 0.25); color: #006064; border: 1px solid rgba(0, 188, 212, 0.4); }
     
-    .tag-global {
-      background-color: #9b59b6;
-      color: #fff;
-      padding: 3px 10px;
-      border-radius: 12px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      white-space: nowrap;
-    }
-    .tag-room {
-      background-color: #e67e22;
-      color: #fff;
-      padding: 3px 10px;
-      border-radius: 12px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      white-space: nowrap;
-    }
+    .tag-global { background-color: #9b59b6; color: #fff; padding: 3px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
+    .tag-room { background-color: #e67e22; color: #fff; padding: 3px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
 
     .btn-open-file {
       display: inline-block;
@@ -407,16 +327,22 @@
 </head>
 <body>
 
-<!-- แถบแจ้งเตือนด้านบน (จะโผล่เมื่อโหลดข้อมูลเสร็จแล้ว แต่ระบบขัดข้องภายหลัง) -->
+<!-- บรรทัดที่ 340 - 418: โครงสร้าง HTML หน้าบ้าน -->
 <div id="offline-banner" class="offline-banner">
   ⚠️ ระบบมีปัญหา (กำลังพยายามเชื่อมต่อใหม่...)
 </div>
 
 <div class="container">
-  <!-- 1. หน้าจอโหลดเริ่มต้น + ระบบจัดคิว -->
   <div id="loading" class="loading-screen">
     <div class="loading-title">ระบบประจำห้องเรียน</div>
-    <div id="loading-status-text" class="loading-sub">กำลังโหลด...</div>
+    <div id="loading-status-text" class="loading-sub">กำลังเชื่อมต่อเซิร์ฟเวอร์...</div>
+
+    <div id="user-progress-wrap" class="user-progress-wrap">
+      <div id="user-progress-pct" class="user-progress-pct">0%</div>
+      <div class="user-progress-track">
+        <div id="user-progress-fill" class="user-progress-fill"></div>
+      </div>
+    </div>
     
     <div id="queue-box" class="queue-box">
       <div class="queue-badge">🚦 ระบบจัดคิวอัตโนมัติ</div>
@@ -426,7 +352,6 @@
     </div>
   </div>
 
-  <!-- 1.5 หน้าจอเต็มเมื่อระบบมีปัญหาและยังโหลดข้อมูลไม่เสร็จ -->
   <div id="offline-screen" class="offline-full-screen">
     <div class="offline-icon">⚠️</div>
     <div class="offline-full-title">ระบบมีปัญหา</div>
@@ -434,7 +359,6 @@
     <button class="btn-retry" onclick="manualRetryConnect()">🔄 ลองใหม่อีกครั้ง</button>
   </div>
 
-  <!-- 2. กรณีไม่มีห้องที่ตั้งค่าครบ -->
   <div id="no-room-screen" class="empty-state" style="display:none;">
     <h2 style="color:#e74c3c; border:none;">⚠️ ยังไม่พบข้อมูลห้องเรียนที่พร้อมใช้งาน</h2>
     <p>กรุณาตรวจสอบว่าได้ตั้งค่าครบทั้ง 2 ข้อในระบบแล้วหรือไม่:</p>
@@ -442,7 +366,6 @@
     <p>2. สร้างไฟล์ชื่อ <code>ระบบประจำห้องX/Y</code> และมีแท็บ <strong>ครบทั้ง 8 แท็บ</strong></p>
   </div>
 
-  <!-- 3. หน้าหลักของห้องเรียน -->
   <div id="main-page" style="display:none;">
     <div class="header-bar">
       <h1 id="main-title">ระบบประจำห้องเรียน</h1>
@@ -494,7 +417,6 @@
     </div>
   </div>
 
-  <!-- 4. หน้าใหม่สำหรับ "ไฟล์อื่นๆ" -->
   <div id="other-files-page" style="display:none;">
     <button class="back-btn" onclick="closeOtherFilesPage()">← กลับไปหน้าห้องเรียน</button>
     <div class="card card-global-files">
@@ -506,23 +428,26 @@
 
 <script>
   // =========================================================
-  // ⚙️ ตั้งค่า URL และรหัสลับให้ตรงกับไฟล์ Code.gs ใน Apps Script
+  // บรรทัดที่ 423 - 426: ตั้งค่า URL และรหัสลับให้ตรงกับ Code.gs
   // =========================================================
   const API_URL = 'https://script.google.com/macros/s/AKfycbxjEw6vkAN5pQV-MGcUuaezZ5N7e9ZFgfJKshEiz2DnyvPg6-GfVLNIPbZj75t72rrf/exec';
   const GITHUB_SECRET_KEY = 'gh_secret_987654';
   // =========================================================
 
+  // บรรทัดที่ 430 - 695: คำสั่งทำงานหน้าบ้าน
   let appData = null;
-  let isInitialLoadComplete = false; // เช็กว่าโหลดข้อมูลครั้งแรกสำเร็จหรือยัง
+  let isInitialLoadComplete = false;
   let currentRoom = "";
   let currentWeek = "w1";
   let myTicket = 't_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+  let pingFailCount = 0;
+  let userProgressTimer = null;
+  let currentProgressPct = 0;
 
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.table-scroll-area').forEach(enableEnhancedTableScroll);
     
-    // ตรวจจับสถานะเน็ตของเบราว์เซอร์แบบทันที (Online / Offline Events)
-    window.addEventListener('offline', () => handleConnectionLoss());
+    window.addEventListener('offline', () => handleConnectionLoss("ไม่มีสัญญาณอินเทอร์เน็ต"));
     window.addEventListener('online', () => {
       if (!isInitialLoadComplete) {
         manualRetryConnect();
@@ -532,19 +457,18 @@
     });
 
     if (!navigator.onLine) {
-      handleConnectionLoss();
+      handleConnectionLoss("ไม่มีสัญญาณอินเทอร์เน็ต");
     } else {
+      startUserProgress();
       fetchDataWithQueue();
     }
 
-    // ส่งสัญญาณรายงานตัวว่ากำลังเปิดหน้าเว็บใช้งานอยู่ทุก 12 วินาที
     setInterval(() => {
       if (document.visibilityState === 'visible') {
         sendHeartbeatPing();
       }
     }, 12000);
 
-    // แจ้งออกทันทีเมื่อปิดแท็บหรือปิดเบราว์เซอร์
     window.addEventListener('beforeunload', () => {
       const leaveUrl = `${API_URL}?key=${encodeURIComponent(GITHUB_SECRET_KEY)}&action=leave&ticket=${encodeURIComponent(myTicket)}`;
       if (navigator.sendBeacon) {
@@ -553,36 +477,69 @@
     });
   });
 
-  // จัดการ UI เมื่อเชื่อมต่ออินเทอร์เน็ตไม่ได้ (แยกตามสถานะการโหลด)
-  function handleConnectionLoss() {
+  // ควบคุมแถบโหลดเปอร์เซ็นต์หน้าบ้าน
+  function startUserProgress() {
+    currentProgressPct = 10;
+    updateUserProgressUI(currentProgressPct, 'กำลังเชื่อมต่อเซิร์ฟเวอร์...');
+
+    if (userProgressTimer) clearInterval(userProgressTimer);
+    userProgressTimer = setInterval(() => {
+      if (currentProgressPct < 90) {
+        currentProgressPct += Math.floor(Math.random() * 7) + 3;
+        if (currentProgressPct > 90) currentProgressPct = 90;
+        let text = currentProgressPct >= 50 ? 'กำลังดึงตารางเรียนและข้อมูลห้อง...' : 'กำลังเชื่อมต่อเซิร์ฟเวอร์...';
+        updateUserProgressUI(currentProgressPct, text);
+      }
+    }, 250);
+  }
+
+  function updateUserProgressUI(pct, text) {
+    const pctEl = document.getElementById('user-progress-pct');
+    const fillEl = document.getElementById('user-progress-fill');
+    const statusEl = document.getElementById('loading-status-text');
+    if (pctEl) pctEl.innerText = pct + '%';
+    if (fillEl) fillEl.style.width = pct + '%';
+    if (statusEl && text) statusEl.innerText = text;
+  }
+
+  function stopUserProgress() {
+    if (userProgressTimer) {
+      clearInterval(userProgressTimer);
+      userProgressTimer = null;
+    }
+  }
+
+  function handleConnectionLoss(reasonText) {
+    stopUserProgress();
     if (!isInitialLoadComplete) {
-      // ยังโหลดไม่เสร็จ -> แสดงหน้าจอเต็ม "โปรดตรวจสอบการเชื่อมต่ออินเทอร์เน็ต"
       document.getElementById('loading').style.display = 'none';
       document.getElementById('offline-screen').style.display = 'flex';
+      if (reasonText) {
+        document.querySelector('.offline-full-desc').innerHTML = 
+          `ไม่สามารถโหลดข้อมูลได้ในขณะนี้<br><span style="color:#e74c3c; font-size:0.85rem;">สาเหตุ: ${reasonText}</span>`;
+      }
     } else {
-      // โหลดเสร็จแล้ว -> แสดงแถบแจ้งเตือนสีแดงด้านบนสุด
-      document.getElementById('offline-banner').style.display = 'block';
+      const banner = document.getElementById('offline-banner');
+      banner.innerText = `⚠️ ระบบมีปัญหา${reasonText ? ' (' + reasonText + ')' : ''} — กำลังพยายามเชื่อมต่อใหม่...`;
+      banner.style.display = 'block';
       document.body.classList.add('has-offline-banner');
     }
   }
 
-  // จัดการ UI เมื่อเชื่อมต่ออินเทอร์เน็ตกลับมาสำเร็จ
   function handleConnectionRestored() {
     document.getElementById('offline-screen').style.display = 'none';
     document.getElementById('offline-banner').style.display = 'none';
     document.body.classList.remove('has-offline-banner');
   }
 
-  // กดปุ่มลองเชื่อมต่ออีกครั้ง (กรณีค้างหน้า Offline ตอนเริ่มต้น)
   function manualRetryConnect() {
     document.getElementById('offline-screen').style.display = 'none';
     document.getElementById('loading').style.display = 'flex';
     document.getElementById('loading-status-text').style.display = 'block';
-    document.getElementById('loading-status-text').innerText = 'กำลังเชื่อมต่อใหม่...';
+    document.getElementById('user-progress-wrap').style.display = 'block';
+    startUserProgress();
     fetchDataWithQueue();
   }
-
-  let pingFailCount = 0;
 
   async function sendHeartbeatPing() {
     if (!navigator.onLine) {
@@ -602,22 +559,6 @@
     } catch (e) {
       pingFailCount++;
       if (pingFailCount >= 2) handleConnectionLoss("ไม่สามารถติดต่อ API ได้ (เช็ก API_URL หรือสิทธิ์ Anyone)");
-    }
-  }
-
-  function handleConnectionLoss(reasonText) {
-    if (!isInitialLoadComplete) {
-      document.getElementById('loading').style.display = 'none';
-      document.getElementById('offline-screen').style.display = 'flex';
-      if (reasonText) {
-        document.querySelector('.offline-full-desc').innerHTML = 
-          `ไม่สามารถโหลดข้อมูลได้ในขณะนี้<br><span style="color:#e74c3c; font-size:0.85rem;">สาเหตุ: ${reasonText}</span>`;
-      }
-    } else {
-      const banner = document.getElementById('offline-banner');
-      banner.innerText = `⚠️ ระบบมีปัญหา${reasonText ? ' (' + reasonText + ')' : ''} — กำลังพยายามเชื่อมต่อใหม่...`;
-      banner.style.display = 'block';
-      document.body.classList.add('has-offline-banner');
     }
   }
 
@@ -647,8 +588,10 @@
       handleConnectionRestored();
 
       if (result.status === 'queued') {
+        stopUserProgress();
         document.getElementById('loading').style.display = 'flex';
         document.getElementById('loading-status-text').style.display = 'none';
+        document.getElementById('user-progress-wrap').style.display = 'none';
         document.getElementById('queue-box').style.display = 'block';
         document.getElementById('queue-pos').innerText = result.position;
         setTimeout(fetchDataWithQueue, 2500);
@@ -656,85 +599,41 @@
       }
 
       if (result.status === 'ok') {
+        stopUserProgress();
+        document.getElementById('queue-box').style.display = 'none';
+        document.getElementById('user-progress-wrap').style.display = 'block';
+        document.getElementById('loading-status-text').style.display = 'block';
+        updateUserProgressUI(100, 'โหลดข้อมูลสำเร็จ!');
+
         appData = result.payload;
         isInitialLoadComplete = true;
-        document.getElementById('loading').style.display = 'none';
 
-        document.getElementById('global-files-table').innerHTML = buildFilesTableHTML(
-          appData.globalFiles, "ยังไม่มีไฟล์ในหมวดหมู่นี้", true
-        );
+        setTimeout(() => {
+          document.getElementById('loading').style.display = 'none';
 
-        if (!appData.rooms || appData.rooms.length === 0) {
-          document.getElementById('no-room-screen').style.display = 'block';
-          return;
-        }
+          document.getElementById('global-files-table').innerHTML = buildFilesTableHTML(
+            appData.globalFiles, "ยังไม่มีไฟล์ในหมวดหมู่นี้", true
+          );
 
-        document.getElementById('main-page').style.display = 'block';
-        currentRoom = appData.rooms[0];
-        buildRoomMenu(appData.rooms);
-        renderRoom(currentRoom);
+          if (!appData.rooms || appData.rooms.length === 0) {
+            document.getElementById('no-room-screen').style.display = 'block';
+            return;
+          }
 
-        setInterval(() => {
-          if (currentWeek === 'w1') renderWeekTables(currentWeek);
-        }, 30000);
+          document.getElementById('main-page').style.display = 'block';
+          currentRoom = appData.rooms[0];
+          buildRoomMenu(appData.rooms);
+          renderRoom(currentRoom);
+
+          setInterval(() => {
+            if (currentWeek === 'w1') renderWeekTables(currentWeek);
+          }, 30000);
+        }, 250);
       } else {
         handleConnectionLoss(result.message || "รหัสลับไม่ถูกต้อง หรือข้อมูลผิดพลาด");
       }
     } catch (err) {
       handleConnectionLoss("เชื่อมต่อ API ไม่สำเร็จ (ลิงก์ผิด / ยังไม่เปิดสิทธิ์ Anyone / เน็ตหลุด)");
-      setTimeout(fetchDataWithQueue, 3000);
-    }
-  }
-
-    try {
-      const url = `${API_URL}?key=${encodeURIComponent(GITHUB_SECRET_KEY)}&action=fetch&ticket=${encodeURIComponent(myTicket)}`;
-      const res = await fetch(url);
-      const result = await res.json();
-
-      handleConnectionRestored();
-
-      if (result.status === 'queued') {
-        document.getElementById('loading').style.display = 'flex';
-        document.getElementById('loading-status-text').style.display = 'none';
-        document.getElementById('queue-box').style.display = 'block';
-        document.getElementById('queue-pos').innerText = result.position;
-        
-        setTimeout(fetchDataWithQueue, 2500);
-        return;
-      }
-
-      if (result.status === 'ok') {
-        appData = result.payload;
-        isInitialLoadComplete = true; // ยืนยันว่าโหลดเสร็จสมบูรณ์แล้ว
-        document.getElementById('loading').style.display = 'none';
-
-        document.getElementById('global-files-table').innerHTML = buildFilesTableHTML(
-          appData.globalFiles, 
-          "ยังไม่มีไฟล์ในหมวดหมู่นี้", 
-          true
-        );
-
-        if (!appData.rooms || appData.rooms.length === 0) {
-          document.getElementById('no-room-screen').style.display = 'block';
-          return;
-        }
-
-        document.getElementById('main-page').style.display = 'block';
-
-        currentRoom = appData.rooms[0];
-        buildRoomMenu(appData.rooms);
-        renderRoom(currentRoom);
-
-        setInterval(() => {
-          if (currentWeek === 'w1') {
-            renderWeekTables(currentWeek);
-          }
-        }, 30000);
-      } else {
-        document.getElementById('loading-status-text').innerText = 'เกิดข้อผิดพลาดในการโหลดข้อมูล กรุณารีเฟรชหน้าเว็บ';
-      }
-    } catch (err) {
-      handleConnectionLoss();
       setTimeout(fetchDataWithQueue, 3000);
     }
   }
@@ -870,9 +769,7 @@
       document.getElementById('homework-table').innerHTML = buildSimpleTableHTML(roomData.homework, "ยังไม่มีการบ้านในขณะนี้ 🎉");
       document.getElementById('combined-event-table').innerHTML = buildCombinedEventsHTML(roomData.globalEventsForRoom, roomData.events, room);
       document.getElementById('room-files-table').innerHTML = buildFilesTableHTML(
-        roomData.files, 
-        "ยังไม่มีเอกสารในขณะนี้", 
-        false
+        roomData.files, "ยังไม่มีเอกสารในขณะนี้", false
       );
     }
   }
