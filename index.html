@@ -407,9 +407,9 @@
 </head>
 <body>
 
-<!-- แถบแจ้งเตือนด้านบน (จะโผล่เมื่อโหลดข้อมูลเสร็จแล้ว แต่เน็ตหลุดภายหลัง) -->
+<!-- แถบแจ้งเตือนด้านบน (จะโผล่เมื่อโหลดข้อมูลเสร็จแล้ว แต่ระบบขัดข้องภายหลัง) -->
 <div id="offline-banner" class="offline-banner">
-  ⚠️ โปรดตรวจสอบการเชื่อมต่ออินเทอร์เน็ต (กำลังพยายามเชื่อมต่อใหม่...)
+  ⚠️ ระบบมีปัญหา (กำลังพยายามเชื่อมต่อใหม่...)
 </div>
 
 <div class="container">
@@ -426,12 +426,12 @@
     </div>
   </div>
 
-  <!-- 1.5 หน้าจอเต็มเมื่อเชื่อมต่อไม่ได้ และยังโหลดข้อมูลไม่เสร็จ -->
+  <!-- 1.5 หน้าจอเต็มเมื่อระบบมีปัญหาและยังโหลดข้อมูลไม่เสร็จ -->
   <div id="offline-screen" class="offline-full-screen">
-    <div class="offline-icon">📡</div>
-    <div class="offline-full-title">โปรดตรวจสอบการเชื่อมต่ออินเทอร์เน็ต</div>
-    <div class="offline-full-desc">ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้ในขณะนี้<br>กรุณาตรวจสอบสัญญาณ Wi-Fi หรืออินเทอร์เน็ตมือถือของคุณ</div>
-    <button class="btn-retry" onclick="manualRetryConnect()">🔄 ลองเชื่อมต่ออีกครั้ง</button>
+    <div class="offline-icon">⚠️</div>
+    <div class="offline-full-title">ระบบมีปัญหา</div>
+    <div class="offline-full-desc">ไม่สามารถโหลดข้อมูลได้ในขณะนี้<br>กรุณาลองใหม่อีกครั้ง หรือติดต่อผู้ดูแลระบบ</div>
+    <button class="btn-retry" onclick="manualRetryConnect()">🔄 ลองใหม่อีกครั้ง</button>
   </div>
 
   <!-- 2. กรณีไม่มีห้องที่ตั้งค่าครบ -->
