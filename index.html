@@ -6,7 +6,7 @@
   <title>ระบบประจำห้องเรียน</title>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600&display=swap" rel="stylesheet">
   <style>
-    /* บรรทัดที่ 9 - 335: สไตล์หน้าบ้านและแถบโหลดเปอร์เซ็นต์ */
+    /* บรรทัดที่ 9 - 335: สไตล์หน้าบ้าน */
     body {
       font-family: 'Prompt', sans-serif;
       background-color: #f4f7f6;
@@ -16,7 +16,6 @@
     }
     .container { max-width: 1000px; margin: auto; position: relative; }
 
-    /* แถบแจ้งเตือนระบบมีปัญหาด้านบน */
     .offline-banner {
       display: none;
       position: fixed;
@@ -37,7 +36,6 @@
     }
     body.has-offline-banner { padding-top: 58px; }
     
-    /* หน้าจอโหลดเริ่มต้น + แถบเปอร์เซ็นต์ */
     .loading-screen {
       display: flex;
       flex-direction: column;
@@ -85,7 +83,6 @@
       transition: width 0.25s ease;
     }
 
-    /* หน้าจอเต็มเมื่อระบบมีปัญหาและยังโหลดข้อมูลไม่เสร็จ */
     .offline-full-screen {
       display: none;
       flex-direction: column;
@@ -117,7 +114,6 @@
     }
     .btn-retry:hover { background-color: #c0392b; }
 
-    /* กล่องแสดงคิว */
     .queue-box {
       display: none;
       background: #fff;
@@ -142,7 +138,6 @@
     .queue-number { font-size: 2.8rem; font-weight: 600; color: #2980b9; margin: 5px 0; }
     .queue-desc { font-size: 0.95rem; color: #555; line-height: 1.5; }
 
-    /* ส่วนหัวและปุ่มจุด 3 จุด */
     .header-bar {
       display: flex;
       justify-content: center;
@@ -363,7 +358,7 @@
     <h2 style="color:#e74c3c; border:none;">⚠️ ยังไม่พบข้อมูลห้องเรียนที่พร้อมใช้งาน</h2>
     <p>กรุณาตรวจสอบว่าได้ตั้งค่าครบทั้ง 2 ข้อในระบบแล้วหรือไม่:</p>
     <p>1. ใส่ <strong>Folder ID</strong> ของห้องในไฟล์ <code>Code.gs</code> และมีโฟลเดอร์จริงใน Google Drive</p>
-    <p>2. สร้างไฟล์ชื่อ <code>ระบบประจำห้องX/Y</code> และมีแท็บ <strong>ครบทั้ง 8 แท็บ</strong></p>
+    <p>2. สร้างไฟล์ชื่อ <code>ระบบประจำห้องX/Y</code> และมีแท็บ <strong>ครบทั้ง 9 แท็บ (รวมแท็บ ลิงค์)</strong></p>
   </div>
 
   <div id="main-page" style="display:none;">
@@ -391,13 +386,13 @@
       <h2>
         📚 ตารางเรียน (<span class="week-label">สัปดาห์นี้</span>) 
         <span class="badge badge-blue">สีฟ้ากระพริบ = คาบปัจจุบัน</span>
-        <span class="badge badge-yellow">สีเหลือง = แลกคาบ</span>
+        <span class="badge badge-yellow">สีเหลือง = แลก/ยกเลิกคาบ</span>
       </h2>
       <div id="schedule-table" class="table-scroll-area"></div>
     </div>
 
     <div class="card">
-      <h2>🧹 ตารางเวร (<span class="week-label">สัปดาห์นี้</span>) <span class="badge badge-yellow">สีเหลือง = แลกเวร</span></h2>
+      <h2>🧹 ตารางเวร (<span class="week-label">สัปดาห์นี้</span>) <span class="badge badge-yellow">สีเหลือง = แลก/ยกเลิกเวร</span></h2>
       <div id="duty-table" class="table-scroll-area"></div>
     </div>
 
@@ -412,7 +407,7 @@
     </div>
 
     <div class="card card-files">
-      <h2>📂 เอกสาร</h2>
+      <h2>📂 เอกสาร & ลิงค์ประจำห้อง</h2>
       <div id="room-files-table" class="table-scroll-area"></div>
     </div>
   </div>
@@ -420,7 +415,7 @@
   <div id="other-files-page" style="display:none;">
     <button class="back-btn" onclick="closeOtherFilesPage()">← กลับไปหน้าห้องเรียน</button>
     <div class="card card-global-files">
-      <h2>📁 ไฟล์อื่นๆ</h2>
+      <h2>📁 ไฟล์อื่นๆ & ลิงค์รวม</h2>
       <div id="global-files-table" class="table-scroll-area"></div>
     </div>
   </div>
@@ -434,7 +429,7 @@
   const GITHUB_SECRET_KEY = 'gh_secret_987654';
   // =========================================================
 
-  // บรรทัดที่ 430 - 695: คำสั่งทำงานหน้าบ้าน
+  // บรรทัดที่ 430 - 725: คำสั่งทำงานหน้าบ้าน + รวมช่องติดกันที่ข้อมูลเหมือนกัน (colspan)
   let appData = null;
   let isInitialLoadComplete = false;
   let currentRoom = "";
@@ -477,7 +472,6 @@
     });
   });
 
-  // ควบคุมแถบโหลดเปอร์เซ็นต์หน้าบ้าน
   function startUserProgress() {
     currentProgressPct = 10;
     updateUserProgressUI(currentProgressPct, 'กำลังเชื่อมต่อเซิร์ฟเวอร์...');
@@ -612,7 +606,7 @@
           document.getElementById('loading').style.display = 'none';
 
           document.getElementById('global-files-table').innerHTML = buildFilesTableHTML(
-            appData.globalFiles, "ยังไม่มีไฟล์ในหมวดหมู่นี้", true
+            appData.globalFiles, "ยังไม่มีไฟล์หรือลิงค์ในหมวดหมู่นี้", true
           );
 
           if (!appData.rooms || appData.rooms.length === 0) {
@@ -769,7 +763,7 @@
       document.getElementById('homework-table').innerHTML = buildSimpleTableHTML(roomData.homework, "ยังไม่มีการบ้านในขณะนี้ 🎉");
       document.getElementById('combined-event-table').innerHTML = buildCombinedEventsHTML(roomData.globalEventsForRoom, roomData.events, room);
       document.getElementById('room-files-table').innerHTML = buildFilesTableHTML(
-        roomData.files, "ยังไม่มีเอกสารในขณะนี้", false
+        roomData.files, "ยังไม่มีเอกสารหรือลิงค์ในขณะนี้", false
       );
     }
   }
@@ -779,18 +773,20 @@
     let btnClass = isGlobal ? 'btn-open-file btn-open-global' : 'btn-open-file';
     
     let html = `<table><thead><tr>
-      <th>ชื่อไฟล์</th>
+      <th>ชื่อเอกสาร / ลิงค์</th>
       <th>หมายเหตุ / รายวิชา</th>
       <th>อัปเดตล่าสุด</th>
       <th>เปิดดู</th>
     </tr></thead><tbody>`;
 
     files.forEach(f => {
+      let icon = f.isLink ? '🔗' : '📄';
+      let btnText = f.isLink ? 'เปิดลิงค์' : 'เปิดไฟล์';
       html += `<tr>
-        <td style="text-align:left;"><strong>📄 ${f.name}</strong></td>
+        <td style="text-align:left;"><strong>${icon} ${f.name}</strong></td>
         <td>${f.note}</td>
         <td>${f.date}</td>
-        <td><a href="${f.url}" target="_blank" class="${btnClass}">เปิดไฟล์</a></td>
+        <td><a href="${f.url}" target="_blank" rel="noopener noreferrer" class="${btnClass}">${btnText}</a></td>
       </tr>`;
     });
 
@@ -832,6 +828,7 @@
     return dayText.includes(todayName);
   }
 
+  // สร้างตารางเรียน/เวร พร้อมรวมช่องติดกันที่ข้อมูลเหมือนกัน (colspan)
   function buildMergedTableHTML(rows, checkLiveTime) {
     if (!rows || rows.length === 0) return "<p>ไม่มีข้อมูล</p>";
     
@@ -851,19 +848,36 @@
     for (let i = 1; i < rows.length; i++) {
       let rowIsToday = checkLiveTime && isToday(rows[i][0].text);
       html += "<tr>";
-      
-      rows[i].forEach((cell, index) => {
-        if (index === 0) {
-          html += `<td><strong>${cell.text}</strong></td>`;
-        } else {
-          let classes = [];
-          if (cell.isChanged) classes.push('changed');
-          if (rowIsToday && index === activeColIndex) classes.push('current-period');
-          
-          let classAttr = classes.length > 0 ? `class="${classes.join(' ')}"` : '';
-          html += `<td ${classAttr}>${cell.text}</td>`;
+      html += `<td><strong>${rows[i][0].text}</strong></td>`;
+
+      let c = 1;
+      while (c < rows[i].length) {
+        let cell = rows[i][c];
+        let span = 1;
+        let hasCurrentPeriod = (rowIsToday && c === activeColIndex);
+
+        // ตรวจสอบช่องถัดไปที่อยู่ติดกัน ถ้าข้อความและสถานะเปลี่ยนเหมือนกันให้รวมช่อง
+        while (
+          (c + span) < rows[i].length &&
+          rows[i][c + span].text.trim() === cell.text.trim() &&
+          rows[i][c + span].isChanged === cell.isChanged
+        ) {
+          if (rowIsToday && (c + span) === activeColIndex) {
+            hasCurrentPeriod = true;
+          }
+          span++;
         }
-      });
+
+        let classes = [];
+        if (cell.isChanged) classes.push('changed');
+        if (hasCurrentPeriod) classes.push('current-period');
+
+        let classAttr = classes.length > 0 ? `class="${classes.join(' ')}"` : '';
+        let spanAttr = span > 1 ? `colspan="${span}"` : '';
+
+        html += `<td ${spanAttr} ${classAttr}>${cell.text}</td>`;
+        c += span;
+      }
       html += "</tr>";
     }
     html += "</tbody></table>";
