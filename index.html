@@ -6,7 +6,7 @@
   <title>ระบบประจำห้องเรียน</title>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600&display=swap" rel="stylesheet">
   <style>
-    /* บรรทัดที่ 9 - 335: สไตล์หน้าบ้าน */
+    /* บรรทัดที่ 9 - 348: สไตล์หน้าบ้าน (รวมส่วนปุ่มเว็บไซต์โรงเรียน) */
     body {
       font-family: 'Prompt', sans-serif;
       background-color: #f4f7f6;
@@ -245,6 +245,49 @@
     .card-files th { background-color: #2ecc71; }
     .card-global-files h2 { color: #8e44ad; }
     .card-global-files th { background-color: #8e44ad; }
+    .card-school-sites h2 { color: #16a085; }
+
+    /* กริดปุ่มเว็บไซต์ต่างๆ ของโรงเรียน */
+    .school-sites-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .site-link-btn {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: #f8fbfa;
+      border: 1.5px solid #d1f2eb;
+      border-radius: 12px;
+      padding: 15px 18px;
+      text-decoration: none;
+      color: #2c3e50;
+      transition: all 0.2s ease;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    }
+    .site-link-btn:hover {
+      background: #e8f8f5;
+      border-color: #16a085;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(22, 160, 133, 0.14);
+    }
+    .site-link-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #117864;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .site-link-note {
+      font-size: 0.86rem;
+      color: #616a6b;
+      line-height: 1.4;
+    }
 
     .table-scroll-area {
       width: 100%;
@@ -322,7 +365,7 @@
 </head>
 <body>
 
-<!-- บรรทัดที่ 340 - 418: โครงสร้าง HTML หน้าบ้าน -->
+<!-- บรรทัดที่ 353 - 436: โครงสร้าง HTML หน้าบ้าน (เพิ่มกล่องเว็บไซต์โรงเรียนในหน้าเมนูอื่นๆ) -->
 <div id="offline-banner" class="offline-banner">
   ⚠️ ระบบมีปัญหา (กำลังพยายามเชื่อมต่อใหม่...)
 </div>
@@ -412,8 +455,15 @@
     </div>
   </div>
 
+  <!-- เมนูอื่นๆ: เว็บไซต์โรงเรียน + ไฟล์อื่นๆ & ลิงค์รวม -->
   <div id="other-files-page" style="display:none;">
     <button class="back-btn" onclick="closeOtherFilesPage()">← กลับไปหน้าห้องเรียน</button>
+
+    <div id="school-websites-card" class="card card-school-sites">
+      <h2>🌐 เว็บไซต์ต่างๆ ของโรงเรียน</h2>
+      <div id="school-websites-grid" class="school-sites-grid"></div>
+    </div>
+
     <div class="card card-global-files">
       <h2>📁 ไฟล์อื่นๆ & ลิงค์รวม</h2>
       <div id="global-files-table" class="table-scroll-area"></div>
@@ -423,13 +473,13 @@
 
 <script>
   // =========================================================
-  // บรรทัดที่ 423 - 426: ตั้งค่า URL และรหัสลับให้ตรงกับ Code.gs
+  // บรรทัดที่ 440 - 443: ตั้งค่า URL และรหัสลับให้ตรงกับ Code.gs
   // =========================================================
   const API_URL = 'https://script.google.com/macros/s/AKfycbxjEw6vkAN5pQV-MGcUuaezZ5N7e9ZFgfJKshEiz2DnyvPg6-GfVLNIPbZj75t72rrf/exec';
   const GITHUB_SECRET_KEY = 'gh_secret_987654';
   // =========================================================
 
-  // บรรทัดที่ 430 - 725: คำสั่งทำงานหน้าบ้าน + รวมช่องติดกันที่ข้อมูลเหมือนกัน (colspan)
+  // บรรทัดที่ 447 - 765: คำสั่งทำงานหน้าบ้าน
   let appData = null;
   let isInitialLoadComplete = false;
   let currentRoom = "";
@@ -605,6 +655,7 @@
         setTimeout(() => {
           document.getElementById('loading').style.display = 'none';
 
+          renderSchoolWebsites(appData.schoolWebsites);
           document.getElementById('global-files-table').innerHTML = buildFilesTableHTML(
             appData.globalFiles, "ยังไม่มีไฟล์หรือลิงค์ในหมวดหมู่นี้", true
           );
@@ -630,6 +681,33 @@
       handleConnectionLoss("เชื่อมต่อ API ไม่สำเร็จ (ลิงก์ผิด / ยังไม่เปิดสิทธิ์ Anyone / เน็ตหลุด)");
       setTimeout(fetchDataWithQueue, 3000);
     }
+  }
+
+  // สร้างปุ่มลิงค์ไปยังเว็บไซต์ต่างๆ ของโรงเรียน
+  function renderSchoolWebsites(sites) {
+    const card = document.getElementById('school-websites-card');
+    const grid = document.getElementById('school-websites-grid');
+    if (!sites || sites.length === 0) {
+      card.style.display = 'none';
+      return;
+    }
+    card.style.display = 'block';
+    grid.innerHTML = '';
+    sites.forEach(site => {
+      const a = document.createElement('a');
+      a.className = 'site-link-btn';
+      a.href = site.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.innerHTML = `
+        <div class="site-link-title">
+          <span>🔗 ${site.name}</span>
+          <span style="font-size:0.9rem;">↗</span>
+        </div>
+        <div class="site-link-note">${site.note}</div>
+      `;
+      grid.appendChild(a);
+    });
   }
 
   function enableEnhancedTableScroll(el) {
@@ -828,7 +906,6 @@
     return dayText.includes(todayName);
   }
 
-  // สร้างตารางเรียน/เวร พร้อมรวมช่องติดกันที่ข้อมูลเหมือนกัน (colspan)
   function buildMergedTableHTML(rows, checkLiveTime) {
     if (!rows || rows.length === 0) return "<p>ไม่มีข้อมูล</p>";
     
@@ -856,7 +933,6 @@
         let span = 1;
         let hasCurrentPeriod = (rowIsToday && c === activeColIndex);
 
-        // ตรวจสอบช่องถัดไปที่อยู่ติดกัน ถ้าข้อความและสถานะเปลี่ยนเหมือนกันให้รวมช่อง
         while (
           (c + span) < rows[i].length &&
           rows[i][c + span].text.trim() === cell.text.trim() &&
