@@ -6,7 +6,7 @@
   <title>ระบบประจำห้องเรียน</title>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600&display=swap" rel="stylesheet">
   <style>
-    /* บรรทัดที่ 9 - 348: สไตล์หน้าบ้าน (รวมส่วนปุ่มเว็บไซต์โรงเรียน) */
+    /* บรรทัดที่ 9 - 348: สไตล์หน้าบ้าน */
     body {
       font-family: 'Prompt', sans-serif;
       background-color: #f4f7f6;
@@ -247,7 +247,6 @@
     .card-global-files th { background-color: #8e44ad; }
     .card-school-sites h2 { color: #16a085; }
 
-    /* กริดปุ่มเว็บไซต์ต่างๆ ของโรงเรียน */
     .school-sites-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -365,7 +364,7 @@
 </head>
 <body>
 
-<!-- บรรทัดที่ 353 - 436: โครงสร้าง HTML หน้าบ้าน (เพิ่มกล่องเว็บไซต์โรงเรียนในหน้าเมนูอื่นๆ) -->
+<!-- บรรทัดที่ 353 - 436: โครงสร้าง HTML หน้าบ้าน (เปลี่ยนเมนูเป็น "อื่นๆ") -->
 <div id="offline-banner" class="offline-banner">
   ⚠️ ระบบมีปัญหา (กำลังพยายามเชื่อมต่อใหม่...)
 </div>
@@ -479,15 +478,29 @@
   const GITHUB_SECRET_KEY = 'gh_secret_987654';
   // =========================================================
 
-  // บรรทัดที่ 447 - 765: คำสั่งทำงานหน้าบ้าน
+  // บรรทัดที่ 447 - 775: คำสั่งทำงานหน้าบ้าน (ส่งรหัสประจำเครื่อง vid เพื่อนับผู้เข้าใช้รายวัน)
   let appData = null;
   let isInitialLoadComplete = false;
   let currentRoom = "";
   let currentWeek = "w1";
   let myTicket = 't_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+  let myVisitorId = getOrCreateVisitorId();
   let pingFailCount = 0;
   let userProgressTimer = null;
   let currentProgressPct = 0;
+
+  function getOrCreateVisitorId() {
+    try {
+      let vid = localStorage.getItem('classroom_visitor_id_v1');
+      if (!vid) {
+        vid = 'v_' + Date.now() + '_' + Math.floor(Math.random() * 1000000);
+        localStorage.setItem('classroom_visitor_id_v1', vid);
+      }
+      return vid;
+    } catch (e) {
+      return myTicket;
+    }
+  }
 
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.table-scroll-area').forEach(enableEnhancedTableScroll);
@@ -619,7 +632,7 @@
     }
 
     try {
-      const url = `${API_URL}?key=${encodeURIComponent(GITHUB_SECRET_KEY)}&action=fetch&ticket=${encodeURIComponent(myTicket)}`;
+      const url = `${API_URL}?key=${encodeURIComponent(GITHUB_SECRET_KEY)}&action=fetch&ticket=${encodeURIComponent(myTicket)}&vid=${encodeURIComponent(myVisitorId)}`;
       const res = await fetch(url);
       
       if (!res.ok) {
@@ -683,7 +696,6 @@
     }
   }
 
-  // สร้างปุ่มลิงค์ไปยังเว็บไซต์ต่างๆ ของโรงเรียน
   function renderSchoolWebsites(sites) {
     const card = document.getElementById('school-websites-card');
     const grid = document.getElementById('school-websites-grid');
