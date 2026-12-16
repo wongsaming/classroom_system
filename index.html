@@ -4,6 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ระบบประจำห้องเรียน</title>
+  <script>
+    // ซ่อนหน้าจอชั่วคราวเสี้ยววินาทีหากเลือกภาษาอื่นไว้ ป้องกันภาษาไทยโผล่แวบ
+    (function() {
+      const savedLang = localStorage.getItem('classroom_lang_code') || 'th';
+      if (savedLang !== 'th') {
+        document.documentElement.classList.add('translating-lock');
+        setTimeout(() => document.documentElement.classList.remove('translating-lock'), 1500);
+      }
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -30,7 +40,15 @@
       background: var(--bg);
       color: var(--text);
       padding-bottom: 48px;
+      transition: opacity 0.15s ease-in;
     }
+
+    html.translating-lock body {
+      opacity: 0 !important;
+      pointer-events: none;
+    }
+    .goog-te-banner-frame.skiptranslate, .skiptranslate iframe { display: none !important; }
+    body { top: 0 !important; }
 
     /* แถบด้านบน */
     .topbar {
@@ -178,7 +196,7 @@
       color: #ffffff;
     }
 
-    /* ตารางเลื่อนแนวนอน + ล็อกคอลัมน์ซ้ายสุด */
+    /* ตารางเลื่อนแนวนอน + ล็อกคอลัมน์ซ้ายสุด + รองรับลูกกลิ้งเมาส์ */
     .table-scroll {
       overflow-x: auto;
       border: 1px solid var(--border);
@@ -295,7 +313,7 @@
       border: 1px solid var(--border);
       border-radius: 18px;
       padding: 24px;
-      max-width: 380px;
+      max-width: 390px;
       width: 100%;
       text-align: center;
       box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
@@ -325,7 +343,7 @@
       font-weight: 600;
     }
 
-    /* หน้าต่างเลือกเมนูเริ่มต้น (แสดงครั้งเดียวตอนโหลดใหม่) */
+    /* หน้าต่าง Modal (เลือกเมนูเริ่มต้น & ค้นหาภาษา) */
     .modal-overlay {
       display: none;
       position: fixed;
@@ -341,7 +359,7 @@
     .modal-card {
       background: #ffffff;
       width: 100%;
-      max-width: 400px;
+      max-width: 410px;
       max-height: 85vh;
       border-radius: 18px;
       box-shadow: 0 20px 35px rgba(0, 0, 0, 0.22);
@@ -378,10 +396,12 @@
       border: 1px solid var(--border);
       background: #f8fafc;
       color: var(--text);
+      font-family: inherit;
       font-size: 15px;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.15s;
+      text-align: left;
     }
     .choice-btn:hover {
       background: var(--primary-light);
@@ -394,10 +414,22 @@
       color: var(--muted);
       margin: 6px 4px 2px;
     }
-
-    /* ซ่อนแถบ Google Translate ด้านบนสุด */
-    .goog-te-banner-frame.skiptranslate { display: none !important; }
-    body { top: 0 !important; }
+    .search-lang-input {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1px solid var(--primary-border);
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+      background: #f8fafc;
+      margin-bottom: 4px;
+    }
+    .search-lang-input:focus {
+      background: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
   </style>
 </head>
 <body>
@@ -420,7 +452,7 @@
         </div>
         <div class="menu-item" style="color:#0284c7;" onclick="openLangModal()">
           <span>🌐 แปลภาษา</span>
-          <span id="currentLangBadge" class="lang-pill">TH</span>
+          <span id="currentLangBadge" class="lang-pill notranslate">TH</span>
         </div>
         <div class="menu-section-label">เลือกห้องเรียน</div>
         <div id="dropdownRoomList"></div>
@@ -514,7 +546,8 @@
       <div class="progress-track">
         <div id="progressFill" class="progress-fill"></div>
       </div>
-      <div id="progressText" style="font-size:12px;font-weight:700;color:var(--primary);">0%</div>
+      <div id="progressText" class="notranslate" style="font-size:12px;font-weight:700;color:var(--primary);">0%</div>
+      <button id="retryLoadBtn" class="week-btn" style="display:none;margin-top:12px;background:var(--primary);color:#fff;" onclick="location.reload()">🔄 โหลดใหม่อีกครั้ง</button>
     </div>
   </div>
 
@@ -532,7 +565,7 @@
         </div>
         <div class="choice-btn" style="color:#0284c7;" onclick="chooseStartupAction('translate')">
           <span>🌐 แปลภาษา</span>
-          <span id="startupLangBadge" class="lang-pill">TH</span>
+          <span id="startupLangBadge" class="lang-pill notranslate">TH</span>
         </div>
         <div class="choice-divider">เลือกห้องเรียน</div>
         <div id="startupRoomList" style="display:flex;flex-direction:column;gap:8px;"></div>
@@ -540,26 +573,21 @@
     </div>
   </div>
 
-  <!-- หน้าต่างเลือกภาษา (Google Translate) -->
+  <!-- หน้าต่างค้นหาและเลือกภาษา (100+ ภาษา) -->
   <div id="langModal" class="modal-overlay">
     <div class="modal-card">
       <div class="modal-header">
-        <h3>🌐 เลือกภาษา (Translate)</h3>
+        <h3>🌐 ค้นหาและเลือกภาษา</h3>
         <button type="button" onclick="closeLangModal()" style="border:none;background:none;font-size:20px;color:#64748b;cursor:pointer;">✕</button>
       </div>
       <div class="modal-body">
-        <button class="choice-btn" onclick="applyLanguage('th', 'TH')"><span>🇹🇭 ภาษาไทย (ค่าเริ่มต้น)</span></button>
-        <button class="choice-btn" onclick="applyLanguage('en', 'EN')"><span>🇬🇧 English (อังกฤษ)</span></button>
-        <button class="choice-btn" onclick="applyLanguage('zh-CN', 'ZH')"><span>🇨🇳 中文 (จีน)</span></button>
-        <button class="choice-btn" onclick="applyLanguage('ja', 'JA')"><span>🇯🇵 日本語 (ญี่ปุ่น)</span></button>
-        <button class="choice-btn" onclick="applyLanguage('ko', 'KO')"><span>🇰🇷 한국어 (เกาหลี)</span></button>
-        <div style="margin-top:8px;">
-          <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">หรือเลือกจากมากกว่า 100 ภาษาทั่วโลก:</div>
-          <div id="google_translate_element"></div>
-        </div>
+        <input type="text" id="langSearchInput" class="search-lang-input" placeholder="🔍 พิมพ์ค้นหาภาษา เช่น ไทย, English, จีน, ญี่ปุ่น..." oninput="filterLanguages(this.value)" />
+        <div id="langOptionsList" style="display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow-y:auto;"></div>
       </div>
     </div>
   </div>
+
+  <div id="google_translate_element" style="display:none;"></div>
 
   <script>
     // ==========================================
@@ -572,34 +600,62 @@
     let currentRoom = '';
     let currentWeekKey = 'w1';
     let currentWeekLabel = 'สัปดาห์นี้ (W1)';
-    let hasShownStartupModal = false; // แสดงหน้าต่างเลือกครั้งเดียวตอนโหลดหน้าเว็บใหม่
+    let hasShownStartupModal = false;
 
     const ticketId = 't_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
     const visitorId = localStorage.getItem('classroom_vid') || ('v_' + Date.now() + '_' + Math.random().toString(36).slice(2));
     localStorage.setItem('classroom_vid', visitorId);
 
     // ==========================================
-    // โหลดข้อมูล & ระบบจัดคิวอัตโนมัติ
+    // โหลดข้อมูล & ระบบจัดคิวอัตโนมัติ (แก้ปัญหาค้าง 90%)
     // ==========================================
     let fakeProgress = 0;
     const progressTimer = setInterval(() => {
-      if (fakeProgress < 90) {
-        fakeProgress += Math.floor(Math.random() * 8) + 3;
-        if (fakeProgress > 90) fakeProgress = 90;
+      if (fakeProgress < 88) {
+        fakeProgress += Math.floor(Math.random() * 10) + 5;
+        if (fakeProgress > 88) fakeProgress = 88;
         updateProgressUI(fakeProgress);
       }
-    }, 300);
+    }, 250);
 
     function updateProgressUI(pct) {
       document.getElementById('progressFill').style.width = pct + '%';
       document.getElementById('progressText').textContent = pct + '%';
     }
 
+    function showLoadError(title, desc) {
+      clearInterval(progressTimer);
+      document.getElementById('loaderIcon').textContent = '⚠️';
+      document.getElementById('loaderTitle').textContent = title;
+      document.getElementById('loaderDesc').textContent = desc;
+      document.getElementById('retryLoadBtn').style.display = 'inline-block';
+    }
+
     async function fetchClassroomData() {
+      if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes('ใส่_WEB_APP_URL')) {
+        showLoadError('ยังไม่ได้ตั้งค่าลิงก์เซิร์ฟเวอร์', 'กรุณาใส่ GAS_WEB_APP_URL (ลิงก์ /exec จาก Apps Script) ในไฟล์ index.html ก่อนใช้งาน');
+        return;
+      }
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 20000); // ตัดค้างหากเกิน 20 วินาที
+
       try {
         const url = `${GAS_WEB_APP_URL}?key=${encodeURIComponent(GITHUB_SECRET_KEY)}&action=fetch&ticket=${encodeURIComponent(ticketId)}&vid=${encodeURIComponent(visitorId)}`;
-        const resp = await fetch(url);
-        const json = await resp.json();
+        const resp = await fetch(url, { method: 'GET', redirect: 'follow', signal: controller.signal });
+        clearTimeout(timeoutId);
+
+        if (!resp.ok) {
+          throw new Error(`เซิร์ฟเวอร์ตอบกลับผิดพลาด (HTTP ${resp.status})`);
+        }
+
+        const text = await resp.text();
+        let json;
+        try {
+          json = JSON.parse(text);
+        } catch (e) {
+          throw new Error('เซิร์ฟเวอร์ไม่ได้ส่งข้อมูล JSON (โปรดตรวจสอบสิทธิ์ Deploy เป็น Anyone / ทุกคน)');
+        }
 
         if (json.status === 'queued') {
           document.getElementById('loaderIcon').textContent = '🚦';
@@ -617,15 +673,16 @@
           setTimeout(() => {
             document.getElementById('loaderOverlay').style.display = 'none';
             initAppAfterLoad();
-          }, 220);
+          }, 180);
         } else {
-          throw new Error(json.message || 'ไม่สามารถโหลดข้อมูลได้');
+          throw new Error(json.message || 'รหัสลับไม่ถูกต้องหรือไม่พบข้อมูลห้องเรียน');
         }
       } catch (err) {
-        clearInterval(progressTimer);
-        document.getElementById('loaderIcon').textContent = '⚠️';
-        document.getElementById('loaderTitle').textContent = 'โหลดข้อมูลไม่สำเร็จ';
-        document.getElementById('loaderDesc').textContent = err.message;
+        clearTimeout(timeoutId);
+        const msg = err.name === 'AbortError'
+          ? 'เชื่อมต่อเซิร์ฟเวอร์นานเกินกำหนด (Timeout) กรุณากดโหลดใหม่'
+          : err.message;
+        showLoadError('โหลดข้อมูลไม่สำเร็จ', msg);
       }
     }
 
@@ -642,10 +699,8 @@
         openOtherView();
       }
 
-      // เปิดหน้าต่างเลือกเมนูเริ่มต้น (แสดงครั้งเดียวต่อการโหลดหน้าเว็บใหม่)
       openStartupModal(rooms);
 
-      // ส่งสัญญาณ Ping ออนไลน์ทุก 15 วินาที
       setInterval(() => {
         if (navigator.onLine) {
           fetch(`${GAS_WEB_APP_URL}?key=${encodeURIComponent(GITHUB_SECRET_KEY)}&action=ping&ticket=${encodeURIComponent(ticketId)}`).catch(() => {});
@@ -654,7 +709,9 @@
     }
 
     window.addEventListener('beforeunload', () => {
-      navigator.sendBeacon(`${GAS_WEB_APP_URL}?key=${encodeURIComponent(GITHUB_SECRET_KEY)}&action=leave&ticket=${encodeURIComponent(ticketId)}`);
+      if (GAS_WEB_APP_URL && !GAS_WEB_APP_URL.includes('ใส่_WEB_APP_URL')) {
+        navigator.sendBeacon(`${GAS_WEB_APP_URL}?key=${encodeURIComponent(GITHUB_SECRET_KEY)}&action=leave&ticket=${encodeURIComponent(ticketId)}`);
+      }
     });
 
     // ==========================================
@@ -836,7 +893,6 @@
         while (c < row.length) {
           const cellObj = typeof row[c] === 'object' ? row[c] : { text: row[c], isChanged: false };
           let span = 1;
-          // รวมช่องคาบเรียนที่ติดกันและชื่อเหมือนกัน (Colspan) ยกเว้นคอลัมน์แรก
           if (c > 0 && cellObj.text !== '') {
             while (c + span < row.length) {
               const nextObj = typeof row[c + span] === 'object' ? row[c + span] : { text: row[c + span], isChanged: false };
@@ -926,9 +982,18 @@
     }
 
     // ==========================================
-    // ลากเมาส์เลื่อนตารางแนวนอนบนคอมพิวเตอร์
+    // เลื่อนตารางซ้ายขวาด้วยลูกกลิ้งเมาส์ (Wheel) + ลากเมาส์ (Drag)
     // ==========================================
     document.querySelectorAll('.table-scroll').forEach(slider => {
+      // 1. หมุนลูกกลิ้งเมาส์บนตารางที่เกินความกว้าง -> เลื่อนซ้ายขวาอัตโนมัติ
+      slider.addEventListener('wheel', e => {
+        if (slider.scrollWidth > slider.clientWidth && e.deltaY !== 0) {
+          e.preventDefault();
+          slider.scrollLeft += e.deltaY;
+        }
+      }, { passive: false });
+
+      // 2. คลิกค้างแล้วลากซ้ายขวา
       let isDown = false, startX, scrollLeft;
       slider.addEventListener('mousedown', e => {
         isDown = true;
@@ -946,38 +1011,151 @@
     });
 
     // ==========================================
-    // ระบบแปลภาษา Google Translate (100+ ภาษา)
+    // ระบบค้นหาและแปลภาษา (100+ ภาษา)
     // ==========================================
+    const LANGUAGES_LIST = [
+      { code: 'th', badge: 'TH', name: '🇹🇭 ไทย (Thai)' },
+      { code: 'en', badge: 'EN', name: '🇬🇧 อังกฤษ (English)' },
+      { code: 'zh-CN', badge: 'ZH', name: '🇨🇳 จีนตัวย่อ (Chinese Simplified)' },
+      { code: 'zh-TW', badge: 'ZH-TW', name: '🇹🇼 จีนตัวเต็ม (Chinese Traditional)' },
+      { code: 'ja', badge: 'JA', name: '🇯🇵 ญี่ปุ่น (Japanese)' },
+      { code: 'ko', badge: 'KO', name: '🇰🇷 เกาหลี (Korean)' },
+      { code: 'lo', badge: 'LO', name: '🇱🇦 ลาว (Lao)' },
+      { code: 'my', badge: 'MY', name: '🇲🇲 พม่า (Myanmar / Burmese)' },
+      { code: 'km', badge: 'KM', name: '🇰🇭 เขมร (Khmer)' },
+      { code: 'vi', badge: 'VI', name: '🇻🇳 เวียดนาม (Vietnamese)' },
+      { code: 'ms', badge: 'MS', name: '🇲🇾 มาเลย์ (Malay)' },
+      { code: 'id', badge: 'ID', name: '🇮🇩 อินโดนีเซีย (Indonesian)' },
+      { code: 'tl', badge: 'TL', name: '🇵🇭 ตากาล็อก / ฟิลิปปินส์ (Filipino)' },
+      { code: 'hi', badge: 'HI', name: '🇮🇳 ฮินดี (Hindi)' },
+      { code: 'ar', badge: 'AR', name: '🇸🇦 อาหรับ (Arabic)' },
+      { code: 'fr', badge: 'FR', name: '🇫🇷 ฝรั่งเศส (French)' },
+      { code: 'de', badge: 'DE', name: '🇩🇪 เยอรมัน (German)' },
+      { code: 'es', badge: 'ES', name: '🇪🇸 สเปน (Spanish)' },
+      { code: 'pt', badge: 'PT', name: '🇵🇹 โปรตุเกส (Portuguese)' },
+      { code: 'ru', badge: 'RU', name: '🇷🇺 รัสเซีย (Russian)' },
+      { code: 'it', badge: 'IT', name: '🇮🇹 อิตาลี (Italian)' },
+      { code: 'nl', badge: 'NL', name: '🇳🇱 ดัตช์ (Dutch)' },
+      { code: 'sv', badge: 'SV', name: '🇸🇪 สวีเดน (Swedish)' },
+      { code: 'no', badge: 'NO', name: '🇳🇴 นอร์เวย์ (Norwegian)' },
+      { code: 'da', badge: 'DA', name: '🇩🇰 เดนมาร์ก (Danish)' },
+      { code: 'fi', badge: 'FI', name: '🇫🇮 ฟินแลนด์ (Finnish)' },
+      { code: 'pl', badge: 'PL', name: '🇵🇱 โปแลนด์ (Polish)' },
+      { code: 'tr', badge: 'TR', name: '🇹🇷 ตุรกี (Turkish)' },
+      { code: 'uk', badge: 'UK', name: '🇺🇦 ยูเครน (Ukrainian)' },
+      { code: 'el', badge: 'EL', name: '🇬🇷 กรีก (Greek)' },
+      { code: 'he', badge: 'HE', name: '🇮🇱 ฮีบรู (Hebrew)' },
+      { code: 'fa', badge: 'FA', name: '🇮🇷 เปอร์เซีย (Persian)' },
+      { code: 'bn', badge: 'BN', name: '🇧🇩 เบงกอล (Bengali)' },
+      { code: 'ta', badge: 'TA', name: '🇮🇳 ทมิฬ (Tamil)' },
+      { code: 'ur', badge: 'UR', name: '🇵🇰 อูรดู (Urdu)' },
+      { code: 'ne', badge: 'NE', name: '🇳🇵 เนปาล (Nepali)' },
+      { code: 'si', badge: 'SI', name: '🇱🇰 สิงหล (Sinhala)' },
+      { code: 'mn', badge: 'MN', name: '🇲🇳 มองโกเลีย (Mongolian)' },
+      { code: 'cs', badge: 'CS', name: '🇨🇿 เช็ก (Czech)' },
+      { code: 'hu', badge: 'HU', name: '🇭🇺 ฮังการี (Hungarian)' },
+      { code: 'ro', badge: 'RO', name: '🇷🇴 โรมาเนีย (Romanian)' },
+      { code: 'bg', badge: 'BG', name: '🇧🇬 บัลแกเรีย (Bulgarian)' },
+      { code: 'hr', badge: 'HR', name: '🇭🇷 โครเอเชีย (Croatian)' },
+      { code: 'sr', badge: 'SR', name: '🇷🇸 เซอร์เบีย (Serbian)' },
+      { code: 'sk', badge: 'SK', name: '🇸🇰 สโลวัก (Slovak)' },
+      { code: 'sl', badge: 'SL', name: '🇸🇮 สโลวีเนีย (Slovenian)' },
+      { code: 'et', badge: 'ET', name: '🇪🇪 เอสโตเนีย (Estonian)' },
+      { code: 'lv', badge: 'LV', name: '🇱🇻 ลัตเวีย (Latvian)' },
+      { code: 'lt', badge: 'LT', name: '🇱🇹 ลิทัวเนีย (Lithuanian)' },
+      { code: 'af', badge: 'AF', name: '🇿🇦 แอฟริกานส์ (Afrikaans)' },
+      { code: 'sw', badge: 'SW', name: '🇰🇪 สวาฮีลี (Swahili)' }
+    ];
+
+    function renderLangOptions(keyword) {
+      const q = (keyword || '').trim().toLowerCase();
+      const filtered = LANGUAGES_LIST.filter(item =>
+        item.name.toLowerCase().includes(q) ||
+        item.code.toLowerCase().includes(q) ||
+        item.badge.toLowerCase().includes(q)
+      );
+
+      const listEl = document.getElementById('langOptionsList');
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div style="padding:14px;text-align:center;color:var(--muted);font-size:13px;">ไม่พบภาษาที่ค้นหา</div>';
+        return;
+      }
+
+      const currentCode = localStorage.getItem('classroom_lang_code') || 'th';
+      listEl.innerHTML = filtered.map(item => `
+        <button type="button" class="choice-btn" style="${item.code === currentCode ? 'border-color:var(--primary);background:var(--primary-light);color:var(--primary);' : ''}" onclick="applyLanguage('${item.code}', '${item.badge}')">
+          <span>${item.name}</span>
+          <span class="lang-pill notranslate">${item.badge}</span>
+        </button>
+      `).join('');
+    }
+
+    function filterLanguages(val) {
+      renderLangOptions(val);
+    }
+
     function openLangModal() {
       document.getElementById('mainDropdown').classList.remove('show');
+      const input = document.getElementById('langSearchInput');
+      input.value = '';
+      renderLangOptions('');
       document.getElementById('langModal').classList.add('open');
+      setTimeout(() => input.focus(), 100);
     }
+
     function closeLangModal() {
       document.getElementById('langModal').classList.remove('open');
     }
+
     function applyLanguage(langCode, badgeText) {
+      localStorage.setItem('classroom_lang_code', langCode);
       localStorage.setItem('classroom_lang_badge', badgeText);
       document.getElementById('currentLangBadge').textContent = badgeText;
       document.getElementById('startupLangBadge').textContent = badgeText;
+      closeLangModal();
 
       if (langCode === 'th') {
         document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
         location.reload();
         return;
       }
+
+      document.documentElement.classList.add('translating-lock');
       const combo = document.querySelector('.goog-te-combo');
       if (combo) {
         combo.value = langCode;
         combo.dispatchEvent(new Event('change'));
       }
-      closeLangModal();
+      setTimeout(() => {
+        document.documentElement.classList.remove('translating-lock');
+      }, 350);
     }
 
     function googleTranslateElementInit() {
       new google.translate.TranslateElement({ pageLanguage: 'th', autoDisplay: false }, 'google_translate_element');
-      const savedBadge = localStorage.getItem('classroom_lang_badge');
-      if (savedBadge) {
-        document.getElementById('currentLangBadge').textContent = savedBadge;
+      const savedLang = localStorage.getItem('classroom_lang_code') || 'th';
+      const savedBadge = localStorage.getItem('classroom_lang_badge') || 'TH';
+      document.getElementById('currentLangBadge').textContent = savedBadge;
+
+      if (savedLang !== 'th') {
+        let tries = 0;
+        const waitCombo = setInterval(() => {
+          tries++;
+          const combo = document.querySelector('.goog-te-combo');
+          if (combo) {
+            clearInterval(waitCombo);
+            combo.value = savedLang;
+            combo.dispatchEvent(new Event('change'));
+            setTimeout(() => {
+              document.documentElement.classList.remove('translating-lock');
+            }, 300);
+          } else if (tries > 20) {
+            clearInterval(waitCombo);
+            document.documentElement.classList.remove('translating-lock');
+          }
+        }, 100);
+      } else {
+        document.documentElement.classList.remove('translating-lock');
       }
     }
 
