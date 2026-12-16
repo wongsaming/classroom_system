@@ -6,14 +6,16 @@
   <title>ระบบประจำห้องเรียน</title>
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600&display=swap" rel="stylesheet">
   <style>
-    /* บรรทัดที่ 9 - 348: สไตล์หน้าบ้าน */
+    /* บรรทัดที่ 9 - 410: สไตล์หน้าบ้าน + หน้าต่างเลือกภาษาสากล */
     body {
       font-family: 'Prompt', sans-serif;
       background-color: #f4f7f6;
       color: #333;
       margin: 0;
       padding: 20px;
+      top: 0 !important;
     }
+    .goog-te-banner-frame, .skiptranslate > iframe { display: none !important; }
     .container { max-width: 1000px; margin: auto; position: relative; }
 
     .offline-banner {
@@ -80,7 +82,7 @@
       width: 0%;
       background: linear-gradient(90deg, #3498db, #2ecc71);
       border-radius: 10px;
-      transition: width 0.25s ease;
+      transition: width 0.35s ease;
     }
 
     .offline-full-screen {
@@ -171,7 +173,7 @@
       right: 0;
       top: 48px;
       background: #fff;
-      min-width: 190px;
+      min-width: 210px;
       border-radius: 10px;
       box-shadow: 0 8px 16px rgba(0,0,0,0.15);
       z-index: 1000;
@@ -195,6 +197,73 @@
     .dropdown-divider { height: 1px; background-color: #eee; margin: 4px 0; }
     .dropdown-global-file { color: #8e44ad; font-weight: 600; }
     .dropdown-global-file:hover { background: #f5eef8; color: #732d91; }
+    .dropdown-translate-item { color: #16a085; font-weight: 600; }
+    .dropdown-translate-item:hover { background: #e8f8f5; color: #117864; }
+
+    .lang-modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 9998;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+    .lang-modal-overlay.show { display: flex; }
+    .lang-modal-box {
+      background: #fff;
+      width: 100%;
+      max-width: 420px;
+      border-radius: 16px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.2);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      max-height: 82vh;
+    }
+    .lang-modal-header {
+      padding: 14px 18px;
+      background: #2c3e50;
+      color: #fff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+    }
+    .lang-close-btn {
+      background: none;
+      border: none;
+      color: #fff;
+      font-size: 1.3rem;
+      cursor: pointer;
+    }
+    .lang-search-wrap { padding: 12px 16px; border-bottom: 1px solid #eee; background: #f8f9fa; }
+    .lang-search-input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 14px;
+      border: 1.5px solid #dcdde1;
+      border-radius: 10px;
+      font-family: 'Prompt', sans-serif;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    .lang-search-input:focus { border-color: #3498db; }
+    .lang-list-scroll { overflow-y: auto; flex: 1; }
+    .lang-option {
+      padding: 11px 18px;
+      border-bottom: 1px solid #f1f2f6;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.95rem;
+    }
+    .lang-option:hover { background: #ebf5fb; color: #2980b9; }
+    .lang-option.pinned { background: #f4f9fd; font-weight: 600; }
+    .lang-option.active-lang { background: #d6eaf8; color: #1b4f72; font-weight: 600; }
+    .lang-pin-badge { font-size: 0.75rem; background: #3498db; color: #fff; padding: 2px 8px; border-radius: 10px; }
 
     .back-btn {
       background: #fff;
@@ -364,7 +433,8 @@
 </head>
 <body>
 
-<!-- บรรทัดที่ 353 - 436: โครงสร้าง HTML หน้าบ้าน (เปลี่ยนเมนูเป็น "อื่นๆ") -->
+<div id="google_translate_element" style="display:none;"></div>
+
 <div id="offline-banner" class="offline-banner">
   ⚠️ ระบบมีปัญหา (กำลังพยายามเชื่อมต่อใหม่...)
 </div>
@@ -412,6 +482,10 @@
           <div class="dropdown-item dropdown-global-file" onclick="openOtherFilesPage()">
             <span>📁 อื่นๆ</span>
           </div>
+          <div class="dropdown-item dropdown-translate-item notranslate" onclick="openLanguageModal()">
+            <span>🌐 แปลภาษา</span>
+            <span class="current-lang-code" style="font-size:0.8rem; background:#e8f8f5; padding:2px 7px; border-radius:8px;">TH</span>
+          </div>
           <div class="dropdown-divider"></div>
           <div class="dropdown-header">เลือกห้องเรียน</div>
           <div id="room-list"></div>
@@ -454,9 +528,11 @@
     </div>
   </div>
 
-  <!-- เมนูอื่นๆ: เว็บไซต์โรงเรียน + ไฟล์อื่นๆ & ลิงค์รวม -->
   <div id="other-files-page" style="display:none;">
-    <button class="back-btn" onclick="closeOtherFilesPage()">← กลับไปหน้าห้องเรียน</button>
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:20px;">
+      <button class="back-btn" style="margin-bottom:0;" onclick="closeOtherFilesPage()">← กลับไปหน้าห้องเรียน</button>
+      <button class="back-btn notranslate" style="margin-bottom:0; color:#16a085;" onclick="openLanguageModal()">🌐 แปลภาษา (<span class="current-lang-code">TH</span>)</button>
+    </div>
 
     <div id="school-websites-card" class="card card-school-sites">
       <h2>🌐 เว็บไซต์ต่างๆ ของโรงเรียน</h2>
@@ -470,15 +546,27 @@
   </div>
 </div>
 
+<div id="lang-modal" class="lang-modal-overlay notranslate" onclick="if(event.target===this) closeLanguageModal()">
+  <div class="lang-modal-box">
+    <div class="lang-modal-header">
+      <span>🌐 เลือกภาษา / Select Language</span>
+      <button type="button" class="lang-close-btn" onclick="closeLanguageModal()">✕</button>
+    </div>
+    <div class="lang-search-wrap">
+      <input type="text" id="lang-search-input" class="lang-search-input" placeholder="🔍 พิมพ์ค้นหาภาษา (เช่น English, ญี่ปุ่น, 中文)..." oninput="filterLanguages(this.value)">
+    </div>
+    <div id="lang-list-scroll" class="lang-list-scroll"></div>
+  </div>
+</div>
+
 <script>
   // =========================================================
-  // บรรทัดที่ 440 - 443: ตั้งค่า URL และรหัสลับให้ตรงกับ Code.gs
+  // บรรทัดที่ 520 - 523: ตั้งค่า URL และรหัสลับให้ตรงกับ Code.gs
   // =========================================================
   const API_URL = 'https://script.google.com/macros/s/AKfycbxjEw6vkAN5pQV-MGcUuaezZ5N7e9ZFgfJKshEiz2DnyvPg6-GfVLNIPbZj75t72rrf/exec';
   const GITHUB_SECRET_KEY = 'gh_secret_987654';
   // =========================================================
 
-  // บรรทัดที่ 447 - 775: คำสั่งทำงานหน้าบ้าน (ส่งรหัสประจำเครื่อง vid เพื่อนับผู้เข้าใช้รายวัน)
   let appData = null;
   let isInitialLoadComplete = false;
   let currentRoom = "";
@@ -488,6 +576,145 @@
   let pingFailCount = 0;
   let userProgressTimer = null;
   let currentProgressPct = 0;
+
+  const PINNED_LANGUAGES = [
+    { code: 'th', name: 'ไทย (Thai - ต้นฉบับ)' },
+    { code: 'en', name: 'English (อังกฤษ)' }
+  ];
+
+  const ALL_WORLD_LANGUAGES = [
+    { code: 'af', name: 'Afrikaans (แอฟริคานส์)' },
+    { code: 'sq', name: 'Albanian (แอลเบเนีย)' },
+    { code: 'am', name: 'Amharic (อัมฮาริก)' },
+    { code: 'ar', name: 'Arabic (อาหรับ)' },
+    { code: 'hy', name: 'Armenian (อาร์เมเนีย)' },
+    { code: 'as', name: 'Assamese (อัสสัม)' },
+    { code: 'ay', name: 'Aymara (ไอย์มารา)' },
+    { code: 'az', name: 'Azerbaijani (อาเซอร์ไบจาน)' },
+    { code: 'bm', name: 'Bambara (บัมบารา)' },
+    { code: 'eu', name: 'Basque (บาสก์)' },
+    { code: 'be', name: 'Belarusian (เบลารุส)' },
+    { code: 'bn', name: 'Bengali (เบงกาลี)' },
+    { code: 'bho', name: 'Bhojpuri (โภชปุรี)' },
+    { code: 'bs', name: 'Bosnian (บอสเนีย)' },
+    { code: 'bg', name: 'Bulgarian (บัลแกเรีย)' },
+    { code: 'my', name: 'Burmese (พม่า)' },
+    { code: 'ca', name: 'Catalan (คาตาลัน)' },
+    { code: 'ceb', name: 'Cebuano (เซบัวโน)' },
+    { code: 'ny', name: 'Chichewa (ชิเชวา)' },
+    { code: 'zh-CN', name: 'Chinese Simplified (จีนตัวย่อ)' },
+    { code: 'zh-TW', name: 'Chinese Traditional (จีนตัวเต็ม)' },
+    { code: 'co', name: 'Corsican (คอร์ซิกา)' },
+    { code: 'hr', name: 'Croatian (โครเอเชีย)' },
+    { code: 'cs', name: 'Czech (เช็ก)' },
+    { code: 'da', name: 'Danish (เดนมาร์ก)' },
+    { code: 'dv', name: 'Dhivehi (มัลดีฟส์)' },
+    { code: 'doi', name: 'Dogri (โดกรี)' },
+    { code: 'nl', name: 'Dutch (ดัตช์)' },
+    { code: 'eo', name: 'Esperanto (เอสเปรันโต)' },
+    { code: 'et', name: 'Estonian (เอสโตเนีย)' },
+    { code: 'ee', name: 'Ewe (อีเว)' },
+    { code: 'tl', name: 'Filipino (ฟิลิปปินส์)' },
+    { code: 'fi', name: 'Finnish (ฟินแลนด์)' },
+    { code: 'fr', name: 'French (ฝรั่งเศส)' },
+    { code: 'fy', name: 'Frisian (ฟรีเชียน)' },
+    { code: 'gl', name: 'Galician (กาลิเซีย)' },
+    { code: 'ka', name: 'Georgian (จอร์เจีย)' },
+    { code: 'de', name: 'German (เยอรมัน)' },
+    { code: 'el', name: 'Greek (กรีก)' },
+    { code: 'gn', name: 'Guarani (กวารานี)' },
+    { code: 'gu', name: 'Gujarati (คุชราต)' },
+    { code: 'ht', name: 'Haitian Creole (เฮติครีโอล)' },
+    { code: 'ha', name: 'Hausa (เฮาซา)' },
+    { code: 'haw', name: 'Hawaiian (ฮาวาย)' },
+    { code: 'iw', name: 'Hebrew (ฮีบรู)' },
+    { code: 'hi', name: 'Hindi (ฮินดี)' },
+    { code: 'hmn', name: 'Hmong (ม้ง)' },
+    { code: 'hu', name: 'Hungarian (ฮังการี)' },
+    { code: 'is', name: 'Icelandic (ไอซ์แลนด์)' },
+    { code: 'ig', name: 'Igbo (อิกโบ)' },
+    { code: 'ilo', name: 'Ilocano (อิโลกาโน)' },
+    { code: 'id', name: 'Indonesian (อินโดนีเซีย)' },
+    { code: 'ga', name: 'Irish (ไอริช)' },
+    { code: 'it', name: 'Italian (อิตาลี)' },
+    { code: 'ja', name: 'Japanese (ญี่ปุ่น)' },
+    { code: 'jw', name: 'Javanese (ชวา)' },
+    { code: 'kn', name: 'Kannada (กันนาดา)' },
+    { code: 'kk', name: 'Kazakh (คาซัค)' },
+    { code: 'km', name: 'Khmer (เขมร)' },
+    { code: 'rw', name: 'Kinyarwanda (คินยาร์วันดา)' },
+    { code: 'gom', name: 'Konkani (กงกณี)' },
+    { code: 'ko', name: 'Korean (เกาหลี)' },
+    { code: 'kri', name: 'Krio (คริโอ)' },
+    { code: 'ku', name: 'Kurdish Kurmanji (เคิร์ด)' },
+    { code: 'ckb', name: 'Kurdish Sorani (เคิร์ดโซรานี)' },
+    { code: 'ky', name: 'Kyrgyz (คีร์กีซ)' },
+    { code: 'lo', name: 'Lao (ลาว)' },
+    { code: 'la', name: 'Latin (ละติน)' },
+    { code: 'lv', name: 'Latvian (ลัตเวีย)' },
+    { code: 'ln', name: 'Lingala (ลิงกาลา)' },
+    { code: 'lt', name: 'Lithuanian (ลิทัวเนีย)' },
+    { code: 'lg', name: 'Luganda (ลูกานดา)' },
+    { code: 'lb', name: 'Luxembourgish (ลักเซมเบิร์ก)' },
+    { code: 'mk', name: 'Macedonian (มาซิโดเนีย)' },
+    { code: 'mai', name: 'Maithili (ไมถิลี)' },
+    { code: 'mg', name: 'Malagasy (มาลากาซี)' },
+    { code: 'ms', name: 'Malay (มาเลย์)' },
+    { code: 'ml', name: 'Malayalam (มาลายาลัม)' },
+    { code: 'mt', name: 'Maltese (มอลตา)' },
+    { code: 'mi', name: 'Maori (เมารี)' },
+    { code: 'mr', name: 'Marathi (มราฐี)' },
+    { code: 'mni-Mtei', name: 'Meiteilon (มณีปุระ)' },
+    { code: 'lus', name: 'Mizo (มิโซ)' },
+    { code: 'mn', name: 'Mongolian (มองโกเลีย)' },
+    { code: 'ne', name: 'Nepali (เนปาล)' },
+    { code: 'no', name: 'Norwegian (นอร์เวย์)' },
+    { code: 'or', name: 'Odia (โอเดีย)' },
+    { code: 'om', name: 'Oromo (โอโรโม)' },
+    { code: 'ps', name: 'Pashto (ปาทาน)' },
+    { code: 'fa', name: 'Persian (เปอร์เซีย)' },
+    { code: 'pl', name: 'Polish (โปแลนด์)' },
+    { code: 'pt', name: 'Portuguese (โปรตุเกส)' },
+    { code: 'pa', name: 'Punjabi (ปัญจาบ)' },
+    { code: 'qu', name: 'Quechua (เกชัว)' },
+    { code: 'ro', name: 'Romanian (โรมาเนีย)' },
+    { code: 'ru', name: 'Russian (รัสเซีย)' },
+    { code: 'sm', name: 'Samoan (ซามัว)' },
+    { code: 'sa', name: 'Sanskrit (สันสกฤต)' },
+    { code: 'gd', name: 'Scots Gaelic (สกอตส์เกลิก)' },
+    { code: 'nso', name: 'Sepedi (เซเปดี)' },
+    { code: 'sr', name: 'Serbian (เซอร์เบีย)' },
+    { code: 'st', name: 'Sesotho (เซโซโท)' },
+    { code: 'sn', name: 'Shona (โชนา)' },
+    { code: 'sd', name: 'Sindhi (สินธี)' },
+    { code: 'si', name: 'Sinhala (สิงหล)' },
+    { code: 'sk', name: 'Slovak (สโลวัก)' },
+    { code: 'sl', name: 'Slovenian (สโลวีเนีย)' },
+    { code: 'so', name: 'Somali (โซมาลี)' },
+    { code: 'es', name: 'Spanish (สเปน)' },
+    { code: 'su', name: 'Sundanese (ซุนดา)' },
+    { code: 'sw', name: 'Swahili (สวาฮีลี)' },
+    { code: 'sv', name: 'Swedish (สวีเดน)' },
+    { code: 'tg', name: 'Tajik (ทาจิก)' },
+    { code: 'ta', name: 'Tamil (ทมิฬ)' },
+    { code: 'tt', name: 'Tatar (ตาตาร์)' },
+    { code: 'te', name: 'Telugu (เตลูกู)' },
+    { code: 'ti', name: 'Tigrinya (ติกริญญา)' },
+    { code: 'ts', name: 'Tsonga (ซองกา)' },
+    { code: 'tr', name: 'Turkish (ตุรกี)' },
+    { code: 'tk', name: 'Turkmen (เติร์กเมน)' },
+    { code: 'ak', name: 'Twi (ทวิ)' },
+    { code: 'uk', name: 'Ukrainian (ยูเครน)' },
+    { code: 'ur', name: 'Urdu (อูรดู)' },
+    { code: 'ug', name: 'Uyghur (อุยกูร์)' },
+    { code: 'uz', name: 'Uzbek (อุซเบก)' },
+    { code: 'vi', name: 'Vietnamese (เวียดนาม)' },
+    { code: 'cy', name: 'Welsh (เวลส์)' },
+    { code: 'xh', name: 'Xhosa (โคซา)' },
+    { code: 'yi', name: 'Yiddish (ยิดดิช)' },
+    { code: 'yo', name: 'Yoruba (โยรูบา)' },
+    { code: 'zu', name: 'Zulu (ซูลู)' }
+  ].sort((a, b) => a.name.localeCompare(b.name, 'en'));
 
   function getOrCreateVisitorId() {
     try {
@@ -502,8 +729,113 @@
     }
   }
 
+  function googleTranslateElementInit() {
+    new google.translate.TranslateElement({
+      pageLanguage: 'th',
+      autoDisplay: false
+    }, 'google_translate_element');
+  }
+
+  function initLanguageSystem() {
+    const savedLang = localStorage.getItem('app_selected_lang') || 'th';
+    updateLangBadge(savedLang);
+    renderLanguageList('');
+
+    const gtScript = document.createElement('script');
+    gtScript.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
+    document.body.appendChild(gtScript);
+
+    if (savedLang !== 'th') {
+      setTimeout(() => applyGoogleTranslate(savedLang), 900);
+    }
+  }
+
+  function updateLangBadge(code) {
+    document.querySelectorAll('.current-lang-code').forEach(el => {
+      el.innerText = code.toUpperCase();
+    });
+  }
+
+  function openLanguageModal() {
+    document.getElementById('room-dropdown').classList.remove('show');
+    document.getElementById('lang-search-input').value = '';
+    renderLanguageList('');
+    document.getElementById('lang-modal').classList.add('show');
+    setTimeout(() => document.getElementById('lang-search-input').focus(), 100);
+  }
+
+  function closeLanguageModal() {
+    document.getElementById('lang-modal').classList.remove('show');
+  }
+
+  function filterLanguages(keyword) {
+    renderLanguageList(keyword.trim().toLowerCase());
+  }
+
+  function renderLanguageList(keyword) {
+    const container = document.getElementById('lang-list-scroll');
+    const currentLang = localStorage.getItem('app_selected_lang') || 'th';
+    container.innerHTML = '';
+
+    const combined = [
+      ...PINNED_LANGUAGES.map(l => ({ ...l, isPinned: true })),
+      ...ALL_WORLD_LANGUAGES.map(l => ({ ...l, isPinned: false }))
+    ];
+
+    const filtered = keyword
+      ? combined.filter(l => l.name.toLowerCase().includes(keyword) || l.code.toLowerCase().includes(keyword))
+      : combined;
+
+    if (filtered.length === 0) {
+      container.innerHTML = '<div style="padding:20px; text-align:center; color:#7f8c8d;">ไม่พบภาษาที่ค้นหา</div>';
+      return;
+    }
+
+    filtered.forEach(lang => {
+      const div = document.createElement('div');
+      const isSelected = (lang.code === currentLang);
+      div.className = 'lang-option' + (lang.isPinned ? ' pinned' : '') + (isSelected ? ' active-lang' : '');
+      div.innerHTML = `
+        <span>${lang.name}</span>
+        ${lang.isPinned ? '<span class="lang-pin-badge">แนะนำ</span>' : (isSelected ? '<span>✓</span>' : '')}
+      `;
+      div.onclick = () => selectLanguage(lang.code);
+      container.appendChild(div);
+    });
+  }
+
+  function selectLanguage(langCode) {
+    localStorage.setItem('app_selected_lang', langCode);
+    updateLangBadge(langCode);
+    closeLanguageModal();
+
+    if (langCode === 'th') {
+      document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+      const selectEl = document.querySelector('.goog-te-combo');
+      if (selectEl) {
+        selectEl.value = 'th';
+        selectEl.dispatchEvent(new Event('change'));
+      }
+      setTimeout(() => location.reload(), 150);
+      return;
+    }
+
+    applyGoogleTranslate(langCode);
+  }
+
+  function applyGoogleTranslate(langCode, attempt = 0) {
+    const selectEl = document.querySelector('.goog-te-combo');
+    if (selectEl) {
+      selectEl.value = langCode;
+      selectEl.dispatchEvent(new Event('change'));
+    } else if (attempt < 15) {
+      setTimeout(() => applyGoogleTranslate(langCode, attempt + 1), 300);
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.table-scroll-area').forEach(enableEnhancedTableScroll);
+    initLanguageSystem();
     
     window.addEventListener('offline', () => handleConnectionLoss("ไม่มีสัญญาณอินเทอร์เน็ต"));
     window.addEventListener('online', () => {
@@ -536,18 +868,32 @@
   });
 
   function startUserProgress() {
-    currentProgressPct = 10;
+    currentProgressPct = 5;
     updateUserProgressUI(currentProgressPct, 'กำลังเชื่อมต่อเซิร์ฟเวอร์...');
 
     if (userProgressTimer) clearInterval(userProgressTimer);
     userProgressTimer = setInterval(() => {
-      if (currentProgressPct < 90) {
-        currentProgressPct += Math.floor(Math.random() * 7) + 3;
-        if (currentProgressPct > 90) currentProgressPct = 90;
-        let text = currentProgressPct >= 50 ? 'กำลังดึงตารางเรียนและข้อมูลห้อง...' : 'กำลังเชื่อมต่อเซิร์ฟเวอร์...';
-        updateUserProgressUI(currentProgressPct, text);
+      let step = 0;
+      let text = 'กำลังเชื่อมต่อเซิร์ฟเวอร์...';
+      if (currentProgressPct < 35) {
+        step = 3;
+        text = 'กำลังเชื่อมต่อเซิร์ฟเวอร์...';
+      } else if (currentProgressPct < 65) {
+        step = 2;
+        text = 'กำลังตรวจสอบคิวและดึงข้อมูลตารางเรียน...';
+      } else if (currentProgressPct < 88) {
+        step = 1.5;
+        text = 'กำลังจัดเตรียมข้อมูลห้องเรียนและการบ้าน...';
+      } else if (currentProgressPct < 96) {
+        step = 0.5;
+        text = 'เกือบเสร็จสมบูรณ์...';
       }
-    }, 250);
+
+      if (step > 0) {
+        currentProgressPct = Math.min(96, +(currentProgressPct + step).toFixed(1));
+        updateUserProgressUI(Math.round(currentProgressPct), text);
+      }
+    }, 300);
   }
 
   function updateUserProgressUI(pct, text) {
@@ -682,6 +1028,11 @@
           currentRoom = appData.rooms[0];
           buildRoomMenu(appData.rooms);
           renderRoom(currentRoom);
+
+          const savedLang = localStorage.getItem('app_selected_lang') || 'th';
+          if (savedLang !== 'th') {
+            applyGoogleTranslate(savedLang);
+          }
 
           setInterval(() => {
             if (currentWeek === 'w1') renderWeekTables(currentWeek);
