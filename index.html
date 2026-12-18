@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ระบบประจำห้องเรียน</title>
   <script>
-    // ซ่อนหน้าจอชั่วคราวเสี้ยววินาทีหากเลือกภาษาอื่นไว้ ป้องกันภาษาไทยโผล่แวบ
     (function() {
       const savedLang = localStorage.getItem('classroom_lang_code') || 'th';
       if (savedLang !== 'th') {
@@ -28,426 +27,94 @@
       --muted: #64748b;
       --border: #e2e8f0;
       --changed-bg: #fef9c3;
-      --changed-border: #facc15;
       --active-now-bg: #dbeafe;
       --active-now-border: #3b82f6;
     }
-
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: 'Prompt', sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding-bottom: 48px;
-      transition: opacity 0.15s ease-in;
-    }
-
-    html.translating-lock body {
-      opacity: 0 !important;
-      pointer-events: none;
-    }
+    body { margin: 0; font-family: 'Prompt', sans-serif; background: var(--bg); color: var(--text); padding-bottom: 48px; transition: opacity 0.15s ease-in; }
+    html.translating-lock body { opacity: 0 !important; pointer-events: none; }
     .goog-te-banner-frame.skiptranslate, .skiptranslate iframe { display: none !important; }
     body { top: 0 !important; }
 
-    /* แถบด้านบน */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      background: #ffffff;
-      border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-    }
-    .brand-title {
-      font-size: 17px;
-      font-weight: 700;
-      color: var(--primary);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .room-subtitle {
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--muted);
-    }
+    .topbar { position: sticky; top: 0; z-index: 100; background: #fff; border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 8px rgba(15,23,42,.04); }
+    .brand-title { font-size: 17px; font-weight: 700; color: var(--primary); }
+    .room-subtitle { font-size: 12px; font-weight: 500; color: var(--muted); }
 
-    /* ปุ่มเมนูมุมขวาบน */
     .menu-wrapper { position: relative; }
-    .menu-btn {
-      width: 40px;
-      height: 40px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: #f8fafc;
-      font-size: 20px;
-      font-weight: 700;
-      color: var(--text);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .menu-btn:hover { background: var(--primary-light); color: var(--primary); }
-
-    .dropdown-menu {
-      display: none;
-      position: absolute;
-      right: 0;
-      top: 48px;
-      width: 240px;
-      max-height: 75vh;
-      overflow-y: auto;
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
-      z-index: 200;
-    }
+    .menu-btn { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border); background: #f8fafc; font-size: 20px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .dropdown-menu { display: none; position: absolute; right: 0; top: 48px; width: 250px; max-height: 75vh; overflow-y: auto; background: #fff; border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 12px 28px rgba(15,23,42,.14); z-index: 200; }
     .dropdown-menu.show { display: block; }
-    .menu-item {
-      padding: 12px 16px;
-      font-size: 14px;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      cursor: pointer;
-      border-bottom: 1px solid #f1f5f9;
-    }
+    .menu-item { padding: 12px 16px; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; cursor: pointer; border-bottom: 1px solid #f1f5f9; }
     .menu-item:hover { background: #f8fafc; }
-    .menu-section-label {
-      padding: 8px 16px;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-      background: #f8fafc;
-      border-bottom: 1px solid var(--border);
-    }
-    .lang-pill {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 99px;
-      background: #e0f2fe;
-      color: #0369a1;
-    }
+    .menu-section-label { padding: 8px 16px; font-size: 12px; font-weight: 600; color: var(--muted); background: #f8fafc; border-bottom: 1px solid var(--border); }
+    .lang-pill { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: #e0f2fe; color: #0369a1; }
 
-    /* คอนเทนเนอร์หลัก */
-    .container {
-      max-width: 1100px;
-      margin: 16px auto;
-      padding: 0 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
+    .container { max-width: 1100px; margin: 16px auto; padding: 0 14px; display: flex; flex-direction: column; gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; box-shadow: 0 2px 6px rgba(15,23,42,.03); }
+    .card-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .card-title { font-size: 16px; font-weight: 700; margin: 0; }
 
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
-    }
-    .card-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-    .card-title {
-      font-size: 16px;
-      font-weight: 700;
-      margin: 0;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+    .week-selector { display: flex; flex-wrap: wrap; gap: 8px; }
+    .week-btn { padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border); background: #f8fafc; font-family: inherit; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; }
+    .week-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
 
-    /* ปุ่มเลือกสัปดาห์ W1 - W4 */
-    .week-selector {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .week-btn {
-      padding: 8px 14px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: #f8fafc;
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--muted);
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-    .week-btn.active {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #ffffff;
-    }
+    .table-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; cursor: grab; user-select: none; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 680px; }
+    th, td { border: 1px solid var(--border); padding: 9px 10px; text-align: center; white-space: nowrap; }
+    th { background: #f8fafc; font-weight: 600; color: #334155; }
+    th:first-child, td:first-child { position: sticky; left: 0; z-index: 2; background: #f8fafc; font-weight: 700; border-right: 2px solid #cbd5e1; }
+    td.cell-changed { background: var(--changed-bg) !important; font-weight: 600; color: #854d0e; }
+    td.cell-now, th.col-now { background: var(--active-now-bg) !important; color: #1e40af; font-weight: 700; box-shadow: inset 0 0 0 2px var(--active-now-border); }
 
-    /* ตารางเลื่อนแนวนอน + ล็อกคอลัมน์ซ้ายสุด + รองรับลูกกลิ้งเมาส์ */
-    .table-scroll {
-      overflow-x: auto;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      cursor: grab;
-      user-select: none;
-    }
-    .table-scroll:active { cursor: grabbing; }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
-      min-width: 680px;
-    }
-    th, td {
-      border: 1px solid var(--border);
-      padding: 9px 10px;
-      text-align: center;
-      white-space: nowrap;
-    }
-    th {
-      background: #f8fafc;
-      font-weight: 600;
-      color: #334155;
-    }
-    th:first-child, td:first-child {
-      position: sticky;
-      left: 0;
-      z-index: 2;
-      background: #f8fafc;
-      font-weight: 700;
-      border-right: 2px solid #cbd5e1;
-    }
-    td.cell-changed {
-      background: var(--changed-bg) !important;
-      font-weight: 600;
-      color: #854d0e;
-    }
-    td.cell-now, th.col-now {
-      background: var(--active-now-bg) !important;
-      color: #1e40af;
-      font-weight: 700;
-      box-shadow: inset 0 0 0 2px var(--active-now-border);
-    }
-
-    .legend {
-      display: flex;
-      gap: 14px;
-      flex-wrap: wrap;
-      font-size: 12px;
-      color: var(--muted);
-      margin-top: 8px;
-    }
-    .legend span { display: flex; align-items: center; gap: 6px; }
-    .dot { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
-
-    /* ตารางข้อมูลทั่วไป (การบ้าน / กำหนดการ / เอกสาร) */
     .info-table { min-width: 100%; }
-    .info-table th, .info-table td {
-      text-align: left;
-      white-space: normal;
-      position: static;
-      border-right: 1px solid var(--border);
-    }
-    .link-btn {
-      display: inline-block;
-      padding: 5px 11px;
-      border-radius: 8px;
-      background: var(--primary-light);
-      color: var(--primary);
-      font-weight: 600;
-      font-size: 12px;
-      text-decoration: none;
-    }
-    .link-btn:hover { background: var(--primary); color: #fff; }
+    .info-table th, .info-table td { text-align: left; white-space: normal; position: static; border-right: 1px solid var(--border); }
+    .link-btn { display: inline-block; padding: 5px 11px; border-radius: 8px; background: var(--primary-light); color: var(--primary); font-weight: 600; font-size: 12px; text-decoration: none; }
 
-    /* Grid การ์ดเว็บไซต์โรงเรียนในหน้า อื่นๆ */
-    .site-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-      gap: 12px;
-    }
-    .site-card {
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      background: #f8fafc;
-      text-decoration: none;
-      color: var(--text);
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      transition: all 0.15s;
-    }
-    .site-card:hover {
-      border-color: var(--primary);
-      background: var(--primary-light);
-      transform: translateY(-1px);
-    }
+    .site-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+    .site-card { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: #f8fafc; text-decoration: none; color: var(--text); display: flex; flex-direction: column; gap: 4px; }
 
-    /* หน้าจอโหลด & จัดคิว */
-    .loader-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(241, 245, 249, 0.96);
-      z-index: 9000;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-    .loader-box {
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 24px;
-      max-width: 390px;
-      width: 100%;
-      text-align: center;
-      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
-    }
-    .progress-track {
-      height: 10px;
-      background: #e2e8f0;
-      border-radius: 99px;
-      overflow: hidden;
-      margin: 14px 0 8px;
-    }
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      background: var(--primary);
-      transition: width 0.25s ease;
-    }
+    .loader-overlay { position: fixed; inset: 0; background: rgba(241,245,249,.96); z-index: 9000; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .loader-box { background: #fff; border: 1px solid var(--border); border-radius: 18px; padding: 24px; max-width: 390px; width: 100%; text-align: center; box-shadow: 0 12px 30px rgba(15,23,42,.08); }
+    .progress-track { height: 10px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin: 14px 0 8px; }
+    .progress-fill { height: 100%; width: 0%; background: var(--primary); transition: width 0.25s ease; }
+    .loader-step { font-size: 11px; color: var(--muted); margin-top: 6px; min-height: 16px; }
 
-    /* แถบแจ้งเตือนสถานะเน็ต */
-    .net-banner {
-      display: none;
-      background: #dc2626;
-      color: #ffffff;
-      text-align: center;
-      padding: 8px 12px;
-      font-size: 13px;
-      font-weight: 600;
-    }
-
-    /* หน้าต่าง Modal (เลือกเมนูเริ่มต้น & ค้นหาภาษา) */
-    .modal-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.55);
-      backdrop-filter: blur(4px);
-      z-index: 9998;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.55); backdrop-filter: blur(4px); z-index: 9998; align-items: center; justify-content: center; padding: 16px; }
     .modal-overlay.open { display: flex; }
-    .modal-card {
-      background: #ffffff;
-      width: 100%;
-      max-width: 410px;
-      max-height: 85vh;
-      border-radius: 18px;
-      box-shadow: 0 20px 35px rgba(0, 0, 0, 0.22);
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      animation: popIn 0.2s ease-out;
-    }
-    @keyframes popIn {
-      from { opacity: 0; transform: scale(0.95) translateY(8px); }
-      to { opacity: 1; transform: scale(1) translateY(0); }
-    }
-    .modal-header {
-      padding: 16px 20px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
+    .modal-card { background: #fff; width: 100%; max-width: 420px; max-height: 85vh; border-radius: 18px; box-shadow: 0 20px 35px rgba(0,0,0,.22); overflow: hidden; display: flex; flex-direction: column; }
+    .modal-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
     .modal-header h3 { margin: 0; font-size: 17px; }
-    .modal-body {
-      padding: 14px 16px 18px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .choice-btn {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 14px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: #f8fafc;
-      color: var(--text);
-      font-family: inherit;
-      font-size: 15px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s;
-      text-align: left;
-    }
-    .choice-btn:hover {
-      background: var(--primary-light);
-      border-color: var(--primary-border);
-      color: var(--primary);
-    }
-    .choice-divider {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-      margin: 6px 4px 2px;
-    }
-    .search-lang-input {
-      width: 100%;
-      padding: 11px 14px;
-      border: 1px solid var(--primary-border);
-      border-radius: 12px;
-      font-family: inherit;
-      font-size: 14px;
-      outline: none;
-      background: #f8fafc;
-      margin-bottom: 4px;
-    }
-    .search-lang-input:focus {
-      background: #ffffff;
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
-    }
+    .modal-body { padding: 14px 16px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+
+    .choice-btn { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: #f8fafc; color: var(--text); font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; text-align: left; width: 100%; }
+    .choice-btn:hover { background: var(--primary-light); border-color: var(--primary-border); color: var(--primary); }
+    .search-input { width: 100%; padding: 11px 14px; border: 1px solid var(--primary-border); border-radius: 12px; font-family: inherit; font-size: 14px; outline: none; background: #f8fafc; }
+    .search-input:focus { background: #fff; border-color: var(--primary); }
+    textarea.search-input { resize: vertical; min-height: 90px; }
   </style>
 </head>
 <body>
 
-  <div id="netBanner" class="net-banner">⚠️ ขาดการเชื่อมต่ออินเทอร์เน็ต กำลังรอสัญญาณกลับมา...</div>
-
-  <!-- แถบหัวเว็บ -->
   <header class="topbar">
     <div>
       <div class="brand-title">🏫 ระบบประจำห้องเรียน</div>
-      <div id="headerSubtitle" class="room-subtitle">กำลังโหลดข้อมูล...</div>
+      <div id="headerSubtitle" class="room-subtitle">กำลังเริ่มต้นเชื่อมต่อระบบ...</div>
     </div>
 
     <div class="menu-wrapper">
       <button class="menu-btn" onclick="toggleMainMenu(event)" title="เมนู">⋮</button>
       <div id="mainDropdown" class="dropdown-menu">
+        <!-- ปุ่มค้นหาฟังก์ชัน อยู่บนสุดเหนือ "อื่นๆ" -->
+        <div class="menu-item" style="color:#0f766e;" onclick="openFunctionSearchModal()">
+          <span>🔍 ค้นหาฟังก์ชัน / หน้า</span>
+          <span>›</span>
+        </div>
         <div class="menu-item" style="color:#7e22ce;" onclick="openOtherView()">
           <span>📁 อื่นๆ</span>
+          <span>›</span>
+        </div>
+        <div class="menu-item" style="color:#c2410c;" onclick="openFeedbackView()">
+          <span>💡 เสนอไอเดีย / รีพอร์ท</span>
           <span>›</span>
         </div>
         <div class="menu-item" style="color:#0284c7;" onclick="openLangModal()">
@@ -460,11 +127,11 @@
     </div>
   </header>
 
-  <!-- มุมมองหลัก: ข้อมูลประจำห้องเรียน -->
+  <!-- มุมมองหลัก: ข้อมูลห้องเรียน -->
   <main id="roomView" class="container" style="display:none;">
-    <div class="card" style="padding: 12px 16px;">
+    <div class="card" style="padding:12px 16px;">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
-        <span style="font-size:14px;font-weight:700;">📅 เลือกสัปดาห์ที่ต้องการดู:</span>
+        <span style="font-size:14px;font-weight:700;">📅 เลือกสัปดาห์:</span>
         <div class="week-selector">
           <button id="btn-w1" class="week-btn active" onclick="selectWeek('w1', 'สัปดาห์นี้ (W1)', this)">สัปดาห์นี้ (W1)</button>
           <button id="btn-w2" class="week-btn" onclick="selectWeek('w2', 'สัปดาห์หน้า (W2)', this)">สัปดาห์หน้า (W2)</button>
@@ -474,52 +141,38 @@
       </div>
     </div>
 
-    <!-- ตารางเรียน -->
-    <section class="card">
-      <div class="card-header">
-        <h2 class="card-title">📚 ตารางเรียน <span id="schWeekTag" style="font-size:13px;color:var(--primary);"></span></h2>
-      </div>
+    <section class="card" id="sec-schedule">
+      <div class="card-header"><h2 class="card-title">📚 ตารางเรียน <span id="schWeekTag" style="font-size:13px;color:var(--primary);"></span></h2></div>
       <div class="table-scroll" id="scheduleContainer"></div>
-      <div class="legend">
-        <span><i class="dot" style="background:var(--active-now-bg);border:1px solid var(--active-now-border);"></i> คาบเรียนปัจจุบัน</span>
-        <span><i class="dot" style="background:var(--changed-bg);border:1px solid var(--changed-border);"></i> มีการแลกคาบ / เปลี่ยนแปลง</span>
-      </div>
     </section>
 
-    <!-- ตารางเวร -->
-    <section class="card">
-      <div class="card-header">
-        <h2 class="card-title">🧹 ตารางเวรทำความสะอาด <span id="dutyWeekTag" style="font-size:13px;color:var(--primary);"></span></h2>
-      </div>
+    <section class="card" id="sec-duty">
+      <div class="card-header"><h2 class="card-title">🧹 ตารางเวรทำความสะอาด <span id="dutyWeekTag" style="font-size:13px;color:var(--primary);"></span></h2></div>
       <div class="table-scroll" id="dutyContainer"></div>
     </section>
 
-    <!-- การบ้าน & งานที่สั่ง -->
-    <section class="card">
-      <div class="card-header">
-        <h2 class="card-title">📝 การบ้าน &amp; งานที่สั่งประจำห้อง</h2>
-      </div>
+    <section class="card" id="sec-homework">
+      <div class="card-header"><h2 class="card-title">📝 การบ้าน &amp; งานที่สั่ง</h2></div>
       <div class="table-scroll" id="homeworkContainer"></div>
     </section>
 
-    <!-- กำหนดการรวม & ประจำห้อง -->
-    <section class="card">
-      <div class="card-header">
-        <h2 class="card-title">📌 กำหนดการ &amp; กิจกรรมสำคัญ</h2>
-      </div>
+    <section class="card" id="sec-events">
+      <div class="card-header"><h2 class="card-title">📌 กำหนดการ &amp; กิจกรรม</h2></div>
       <div class="table-scroll" id="eventsContainer"></div>
     </section>
 
-    <!-- เอกสาร & ลิงก์ประจำห้อง -->
-    <section class="card">
-      <div class="card-header">
-        <h2 class="card-title">📂 เอกสาร &amp; ลิงก์ประจำห้อง</h2>
-      </div>
+    <section class="card" id="sec-links">
+      <div class="card-header"><h2 class="card-title">🔗 ลิงค์สำคัญประจำห้อง</h2></div>
       <div class="table-scroll" id="roomFilesContainer"></div>
+    </section>
+
+    <section class="card" id="sec-members">
+      <div class="card-header"><h2 class="card-title">👥 สมาชิกในห้อง (เลขที่)</h2></div>
+      <div id="membersContainer" style="overflow-x:auto;"></div>
     </section>
   </main>
 
-  <!-- มุมมองเมนู "อื่นๆ" (เว็บโรงเรียน + ไฟล์ส่วนกลาง) -->
+  <!-- มุมมองเมนู "อื่นๆ" -->
   <main id="otherView" class="container" style="display:none;">
     <section class="card">
       <div class="card-header">
@@ -528,30 +181,62 @@
       </div>
       <div id="schoolWebsitesGrid" class="site-grid"></div>
     </section>
-
     <section class="card">
-      <div class="card-header">
-        <h2 class="card-title">🗂️ เอกสารและลิงก์รวมส่วนกลาง</h2>
-      </div>
+      <div class="card-header"><h2 class="card-title">🔗 ลิงค์รวมส่วนกลาง</h2></div>
       <div class="table-scroll" id="globalFilesContainer"></div>
     </section>
   </main>
 
-  <!-- หน้าจอโหลดข้อมูล & ระบบจัดคิวอัตโนมัติ -->
+  <!-- มุมมองหน้า เสนอไอเดีย / รีพอร์ทพัฒนา (ไม่แสดงอุปกรณ์เพื่อความเป็นส่วนตัว) -->
+  <main id="feedbackView" class="container" style="display:none;">
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">💡 เสนอไอเดีย / รีพอร์ทปัญหาเพื่อพัฒนา</h2>
+        <button class="week-btn" onclick="backToRoomView()">← กลับหน้าห้องเรียน</button>
+      </div>
+      <p style="margin:0 0 10px;font-size:13px;color:var(--muted);">พิมพ์ข้อเสนอแนะหรือปัญหาที่พบ เพื่อให้ผู้ดูแลระบบนำไปปรับปรุง (ข้อมูลอุปกรณ์จะเก็บเป็นความลับแสดงเฉพาะผู้ดูแลระบบเท่านั้น)</p>
+      <textarea id="feedbackInput" class="search-input" placeholder="พิมพ์ข้อเสนอแนะหรือแจ้งปัญหาที่นี่..."></textarea>
+      <div style="margin-top:10px;display:flex;align-items:center;gap:10px;">
+        <button id="sendFbBtn" class="week-btn active" onclick="submitPublicFeedback()">ส่งข้อเสนอแนะ</button>
+        <span id="fbStatusMsg" style="font-size:12px;font-weight:600;color:#166534;"></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header"><h2 class="card-title">📋 รายการข้อเสนอแนะล่าสุด</h2></div>
+      <div class="table-scroll" id="publicFeedbackList">
+        <div style="padding:14px;font-size:12px;color:var(--muted);">กำลังดึงรายการข้อเสนอแนะ...</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- หน้าจอโหลดข้อมูล พร้อมข้อความเล็กๆ บอกขั้นตอนจริง -->
   <div id="loaderOverlay" class="loader-overlay">
     <div class="loader-box">
       <div id="loaderIcon" style="font-size:34px;">⏳</div>
-      <h3 id="loaderTitle" style="margin:8px 0 4px;font-size:17px;">กำลังโหลดข้อมูลห้องเรียน</h3>
-      <p id="loaderDesc" style="margin:0;font-size:13px;color:var(--muted);">กรุณารอสักครู่...</p>
-      <div class="progress-track">
-        <div id="progressFill" class="progress-fill"></div>
-      </div>
+      <h3 id="loaderTitle" style="margin:8px 0 4px;font-size:17px;">กำลังเตรียมระบบ</h3>
+      <div id="loaderStepText" class="loader-step">กำลังเริ่มต้นเชื่อมต่อ Google Sheets...</div>
+      <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
       <div id="progressText" class="notranslate" style="font-size:12px;font-weight:700;color:var(--primary);">0%</div>
       <button id="retryLoadBtn" class="week-btn" style="display:none;margin-top:12px;background:var(--primary);color:#fff;" onclick="location.reload()">🔄 โหลดใหม่อีกครั้ง</button>
     </div>
   </div>
 
-  <!-- หน้าต่างเลือกเมนูเริ่มต้น (แสดงครั้งเดียวตอนโหลดหน้าเว็บใหม่) -->
+  <!-- หน้าต่างค้นหาฟังก์ชันการใช้งาน (รองรับทุกภาษาที่แปล) -->
+  <div id="searchModal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>🔍 ค้นหาฟังก์ชัน / หน้า</h3>
+        <button type="button" onclick="closeFunctionSearchModal()" style="border:none;background:none;font-size:20px;color:#64748b;cursor:pointer;">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="text" id="funcSearchInput" class="search-input" placeholder="พิมพ์สิ่งที่ต้องการ เช่น ตารางเรียน, เวร, การบ้าน, เสนอไอเดีย..." oninput="renderSearchResults(this.value)" />
+        <div id="funcSearchResults" style="display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow-y:auto;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- หน้าต่างเลือกเมนูเริ่มต้น (ครั้งเดียวตอนโหลดใหม่) -->
   <div id="startupModal" class="modal-overlay">
     <div class="modal-card">
       <div class="modal-header">
@@ -559,21 +244,17 @@
         <button type="button" onclick="closeStartupModal()" style="border:none;background:none;font-size:20px;color:#64748b;cursor:pointer;">✕</button>
       </div>
       <div class="modal-body">
-        <div class="choice-btn" style="color:#7e22ce;" onclick="chooseStartupAction('other')">
-          <span>📁 อื่นๆ</span>
-          <span>›</span>
-        </div>
-        <div class="choice-btn" style="color:#0284c7;" onclick="chooseStartupAction('translate')">
-          <span>🌐 แปลภาษา</span>
-          <span id="startupLangBadge" class="lang-pill notranslate">TH</span>
-        </div>
-        <div class="choice-divider">เลือกห้องเรียน</div>
+        <div class="choice-btn" style="color:#0f766e;" onclick="closeStartupModal(); openFunctionSearchModal();"><span>🔍 ค้นหาฟังก์ชัน / หน้า</span><span>›</span></div>
+        <div class="choice-btn" style="color:#7e22ce;" onclick="closeStartupModal(); openOtherView();"><span>📁 อื่นๆ</span><span>›</span></div>
+        <div class="choice-btn" style="color:#c2410c;" onclick="closeStartupModal(); openFeedbackView();"><span>💡 เสนอไอเดีย / รีพอร์ท</span><span>›</span></div>
+        <div class="choice-btn" style="color:#0284c7;" onclick="closeStartupModal(); openLangModal();"><span>🌐 แปลภาษา</span><span id="startupLangBadge" class="lang-pill notranslate">TH</span></div>
+        <div style="font-size:12px;font-weight:600;color:var(--muted);margin:6px 4px 2px;">เลือกห้องเรียน</div>
         <div id="startupRoomList" style="display:flex;flex-direction:column;gap:8px;"></div>
       </div>
     </div>
   </div>
 
-  <!-- หน้าต่างค้นหาและเลือกภาษา (100+ ภาษา) -->
+  <!-- หน้าต่างเลือกภาษา -->
   <div id="langModal" class="modal-overlay">
     <div class="modal-card">
       <div class="modal-header">
@@ -581,7 +262,7 @@
         <button type="button" onclick="closeLangModal()" style="border:none;background:none;font-size:20px;color:#64748b;cursor:pointer;">✕</button>
       </div>
       <div class="modal-body">
-        <input type="text" id="langSearchInput" class="search-lang-input" placeholder="🔍 พิมพ์ค้นหาภาษา เช่น ไทย, English, จีน, ญี่ปุ่น..." oninput="filterLanguages(this.value)" />
+        <input type="text" id="langSearchInput" class="search-input" placeholder="🔍 พิมพ์ค้นหาภาษา เช่น ไทย, English, จีน..." oninput="filterLanguages(this.value)" />
         <div id="langOptionsList" style="display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow-y:auto;"></div>
       </div>
     </div>
@@ -590,212 +271,285 @@
   <div id="google_translate_element" style="display:none;"></div>
 
   <script>
-    // ==========================================
-    // ตั้งค่า URL ของ Google Apps Script และรหัสลับ
-    // ==========================================
-    const GAS_WEB_APP_URL = 'https://script.google.com/a/macros/satitm.chula.ac.th/s/AKfycbxjEw6vkAN5pQV-MGcUuaezZ5N7e9ZFgfJKshEiz2DnyvPg6-GfVLNIPbZj75t72rrf/exec';
+    const GAS_WEB_APP_URL = 'ใส่_WEB_APP_URL_ของ_APPS_SCRIPT_ตรงนี้';
     const GITHUB_SECRET_KEY = 'gh_secret_987654';
 
     let appPayload = null;
     let currentRoom = '';
     let currentWeekKey = 'w1';
-    let currentWeekLabel = 'สัปดาห์นี้ (W1)';
     let hasShownStartupModal = false;
 
     const ticketId = 't_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
     const visitorId = localStorage.getItem('classroom_vid') || ('v_' + Date.now() + '_' + Math.random().toString(36).slice(2));
     localStorage.setItem('classroom_vid', visitorId);
 
-    // ==========================================
-    // โหลดข้อมูล & ระบบจัดคิวอัตโนมัติ (แก้ปัญหาค้าง 90%)
-    // ==========================================
-    let fakeProgress = 0;
-    const progressTimer = setInterval(() => {
-      if (fakeProgress < 88) {
-        fakeProgress += Math.floor(Math.random() * 10) + 5;
-        if (fakeProgress > 88) fakeProgress = 88;
-        updateProgressUI(fakeProgress);
-      }
-    }, 250);
+    function getDeviceSummary() {
+      const ua = navigator.userAgent || '';
+      const os = /Windows/i.test(ua) ? 'Windows' : /Android/i.test(ua) ? 'Android' : /iPhone|iPad/i.test(ua) ? 'iOS' : /Mac OS/i.test(ua) ? 'macOS' : 'Linux/Other';
+      const br = /Edg\//i.test(ua) ? 'Edge' : /Chrome\//i.test(ua) ? 'Chrome' : /Safari\//i.test(ua) ? 'Safari' : /Firefox\//i.test(ua) ? 'Firefox' : 'Browser';
+      const type = /Mobile|Android|iPhone/i.test(ua) ? 'Mobile' : 'Desktop';
+      return `${type} (${os} / ${br})`;
+    }
 
-    function updateProgressUI(pct) {
+    function setLoaderStep(pct, stepText) {
       document.getElementById('progressFill').style.width = pct + '%';
       document.getElementById('progressText').textContent = pct + '%';
+      document.getElementById('loaderStepText').textContent = stepText;
     }
 
     function showLoadError(title, desc) {
-      clearInterval(progressTimer);
       document.getElementById('loaderIcon').textContent = '⚠️';
       document.getElementById('loaderTitle').textContent = title;
-      document.getElementById('loaderDesc').textContent = desc;
+      document.getElementById('loaderStepText').textContent = desc;
       document.getElementById('retryLoadBtn').style.display = 'inline-block';
     }
 
     async function fetchClassroomData() {
       if (!GAS_WEB_APP_URL || GAS_WEB_APP_URL.includes('ใส่_WEB_APP_URL')) {
-        showLoadError('ยังไม่ได้ตั้งค่าลิงก์เซิร์ฟเวอร์', 'กรุณาใส่ GAS_WEB_APP_URL (ลิงก์ /exec จาก Apps Script) ในไฟล์ index.html ก่อนใช้งาน');
+        showLoadError('ยังไม่ได้ตั้งค่าลิงก์เซิร์ฟเวอร์', 'กรุณาใส่ GAS_WEB_APP_URL ในไฟล์ index.html');
         return;
       }
 
+      setLoaderStep(20, 'กำลังเชื่อมต่อไปยังเซิร์ฟเวอร์ Apps Script...');
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 20000); // ตัดค้างหากเกิน 20 วินาที
+      const timeoutId = setTimeout(() => controller.abort(), 20000);
 
       try {
         const url = `${GAS_WEB_APP_URL}?key=${encodeURIComponent(GITHUB_SECRET_KEY)}&action=fetch&ticket=${encodeURIComponent(ticketId)}&vid=${encodeURIComponent(visitorId)}`;
+        setLoaderStep(45, 'กำลังดึงข้อมูลตารางเรียน เวร และกำหนดการ...');
         const resp = await fetch(url, { method: 'GET', redirect: 'follow', signal: controller.signal });
         clearTimeout(timeoutId);
 
-        if (!resp.ok) {
-          throw new Error(`เซิร์ฟเวอร์ตอบกลับผิดพลาด (HTTP ${resp.status})`);
-        }
-
+        setLoaderStep(75, 'กำลังแปลงข้อมูลและจัดโครงสร้างหน้าเว็บ...');
         const text = await resp.text();
         let json;
-        try {
-          json = JSON.parse(text);
-        } catch (e) {
-          throw new Error('เซิร์ฟเวอร์ไม่ได้ส่งข้อมูล JSON (โปรดตรวจสอบสิทธิ์ Deploy เป็น Anyone / ทุกคน)');
-        }
+        try { json = JSON.parse(text); } catch (e) { throw new Error('เซิร์ฟเวอร์ไม่ได้ส่งข้อมูล JSON (เช็กสิทธิ์ Deploy เป็น Anyone)'); }
 
         if (json.status === 'queued') {
           document.getElementById('loaderIcon').textContent = '🚦';
           document.getElementById('loaderTitle').textContent = `กำลังรอคิวเข้าใช้งาน (คิวที่ ${json.position})`;
-          document.getElementById('loaderDesc').textContent = `มีผู้กำลังโหลดข้อมูล ${json.loadingCount}/${json.maxUsers} คน ระบบจะพาเข้าให้อัตโนมัติ...`;
+          setLoaderStep(60, `มีผู้โหลดข้อมูลพร้อมกัน ${json.loadingCount}/${json.maxUsers} คน กำลังรอคิวว่าง...`);
           setTimeout(fetchClassroomData, 2000);
           return;
         }
 
         if (json.status === 'ok' && json.payload) {
-          clearInterval(progressTimer);
-          updateProgressUI(100);
+          setLoaderStep(100, 'โหลดข้อมูลห้องเรียนครบถ้วน กำลังเปิดหน้าเว็บ...');
           appPayload = json.payload;
-
-          setTimeout(() => {
-            document.getElementById('loaderOverlay').style.display = 'none';
-            initAppAfterLoad();
-          }, 180);
+          setTimeout(() => { document.getElementById('loaderOverlay').style.display = 'none'; initAppAfterLoad(); }, 180);
         } else {
-          throw new Error(json.message || 'รหัสลับไม่ถูกต้องหรือไม่พบข้อมูลห้องเรียน');
+          throw new Error(json.message || 'โหลดข้อมูลไม่สำเร็จ');
         }
       } catch (err) {
         clearTimeout(timeoutId);
-        const msg = err.name === 'AbortError'
-          ? 'เชื่อมต่อเซิร์ฟเวอร์นานเกินกำหนด (Timeout) กรุณากดโหลดใหม่'
-          : err.message;
-        showLoadError('โหลดข้อมูลไม่สำเร็จ', msg);
+        showLoadError('โหลดข้อมูลไม่สำเร็จ', err.name === 'AbortError' ? 'การเชื่อมต่อหมดเวลา (Timeout)' : err.message);
       }
     }
 
     function initAppAfterLoad() {
       const rooms = appPayload.rooms || [];
       buildMenuLists(rooms);
-
       const savedRoom = localStorage.getItem('selected_classroom');
       const initialRoom = rooms.includes(savedRoom) ? savedRoom : (rooms[0] || '');
-
-      if (initialRoom) {
-        selectRoom(initialRoom, true);
-      } else {
-        openOtherView();
-      }
-
+      if (initialRoom) selectRoom(initialRoom, true); else openOtherView();
       openStartupModal(rooms);
 
       setInterval(() => {
-        if (navigator.onLine) {
-          fetch(`${GAS_WEB_APP_URL}?key=${encodeURIComponent(GITHUB_SECRET_KEY)}&action=ping&ticket=${encodeURIComponent(ticketId)}`).catch(() => {});
-        }
+        if (navigator.onLine) fetch(`${GAS_WEB_APP_URL}?key=${encodeURIComponent(GITHUB_SECRET_KEY)}&action=ping&ticket=${encodeURIComponent(ticketId)}`).catch(() => {});
       }, 15000);
     }
 
-    window.addEventListener('beforeunload', () => {
-      if (GAS_WEB_APP_URL && !GAS_WEB_APP_URL.includes('ใส่_WEB_APP_URL')) {
-        navigator.sendBeacon(`${GAS_WEB_APP_URL}?key=${encodeURIComponent(GITHUB_SECRET_KEY)}&action=leave&ticket=${encodeURIComponent(ticketId)}`);
+    // ==========================================
+    // ระบบค้นหาฟังก์ชัน (รองรับทุกภาษา & เรียงตามความใกล้เคียง)
+    // ==========================================
+    function getSearchableActions() {
+      const base = [
+        { title: 'ตารางเรียน (Schedule)', keywords: 'ตารางเรียน คาบเรียน วิชา schedule timetable class period 课表 時間割', action: () => { backToRoomView(); scrollToSec('sec-schedule'); } },
+        { title: 'ตารางเวรทำความสะอาด (Duty)', keywords: 'ตารางเวร ทำความสะอาด เวร duty clean sweeping 掃除 値日', action: () => { backToRoomView(); scrollToSec('sec-duty'); } },
+        { title: 'การบ้าน & งานที่สั่ง (Homework)', keywords: 'การบ้าน งานที่สั่ง ส่งงาน homework assignment 宿題 作业', action: () => { backToRoomView(); scrollToSec('sec-homework'); } },
+        { title: 'กำหนดการ & กิจกรรม (Events)', keywords: 'กำหนดการ กิจกรรม ปฏิทิน สอบ events calendar schedule 行事 日程', action: () => { backToRoomView(); scrollToSec('sec-events'); } },
+        { title: 'ลิงค์สำคัญประจำห้อง (Room Links)', keywords: 'ลิงค์ เอกสาร ไฟล์ ห้อง links files docs リンク 链接', action: () => { backToRoomView(); scrollToSec('sec-links'); } },
+        { title: 'เลือกสัปดาห์ที่ 1 (W1)', keywords: 'สัปดาห์นี้ สัปดาห์ที่ 1 week 1 w1 this week', action: () => { backToRoomView(); selectWeek('w1', 'สัปดาห์นี้ (W1)', document.getElementById('btn-w1')); } },
+        { title: 'เลือกสัปดาห์ที่ 2 (W2)', keywords: 'สัปดาห์หน้า สัปดาห์ที่ 2 week 2 w2 next week', action: () => { backToRoomView(); selectWeek('w2', 'สัปดาห์หน้า (W2)', document.getElementById('btn-w2')); } },
+        { title: 'เลือกสัปดาห์ที่ 3 (W3)', keywords: 'สัปดาห์ที่ 3 week 3 w3', action: () => { backToRoomView(); selectWeek('w3', 'สัปดาห์ที่ 3 (W3)', document.getElementById('btn-w3')); } },
+        { title: 'เลือกสัปดาห์ที่ 4 (W4)', keywords: 'สัปดาห์ที่ 4 week 4 w4', action: () => { backToRoomView(); selectWeek('w4', 'สัปดาห์ที่ 4 (W4)', document.getElementById('btn-w4')); } },
+        { title: 'อื่นๆ: เว็บโรงเรียน & ลิงค์รวม (Other)', keywords: 'อื่นๆ เว็บโรงเรียน ลิงค์รวม เอกสารส่วนกลาง other school website links その他 其他', action: () => openOtherView() },
+        { title: 'เสนอไอเดีย / รีพอร์ทพัฒนา (Feedback)', keywords: 'เสนอไอเดีย รีพอร์ท แจ้งปัญหา พัฒนา ฟีดแบค feedback report bug idea 報告 フィードバック 反馈', action: () => openFeedbackView() },
+        { title: 'แปลภาษา (Translate)', keywords: 'แปลภาษา ภาษา language translate 翻訳 翻译', action: () => openLangModal() },
+      ];
+      (appPayload && appPayload.rooms ? appPayload.rooms : []).forEach(r => {
+        base.push({ title: `เปิดห้อง ${r} (Room ${r})`, keywords: `ห้อง ${r} room ${r} class ${r}`, action: () => selectRoom(r) });
+      });
+      return base;
+
+      // ค้นหาจากเลขที่ ห้อง หรือชื่อ-นามสกุล เช่น "35 1/5" หรือ "ด.ช."
+      if (appPayload && appPayload.data) {
+        Object.keys(appPayload.data).forEach(room => {
+          const mems = appPayload.data[room].members || [];
+          for (let i = 1; i < mems.length; i++) {
+            const no = mems[i][0] || '', prefix = mems[i][1] || '', fname = mems[i][2] || '', lname = mems[i][3] || '';
+            const fullName = `${prefix}${fname} ${lname}`.trim();
+            if (!no && !fullName) continue;
+            base.push({
+              title: `เลขที่ ${no} ห้อง ${room} • ${fullName}`,
+              keywords: `${no} ${room} ${prefix} ${fname} ${lname} ${no} ${room}`,
+              action: () => { selectRoom(room); setTimeout(() => scrollToSec('sec-members'), 150); }
+            });
+          }
+        });
       }
-    });
+    }
+
+    function openFunctionSearchModal() {
+      document.getElementById('mainDropdown').classList.remove('show');
+      const input = document.getElementById('funcSearchInput');
+      input.value = '';
+      renderSearchResults('');
+      document.getElementById('searchModal').classList.add('open');
+      setTimeout(() => input.focus(), 100);
+    }
+
+    function closeFunctionSearchModal() {
+      document.getElementById('searchModal').classList.remove('open');
+    }
+
+    function scoreMatch(item, query) {
+      if (!query) return 1;
+      const t = (item.title || '').toLowerCase();
+      const k = (item.keywords || '').toLowerCase();
+      if (t === query) return 100;
+      if (t.startsWith(query)) return 80;
+      if (t.includes(query)) return 60;
+      if (k.includes(query)) return 40;
+      // นับตัวอักษรที่ตรงกันเพื่อเรียงความใกล้เคียง
+      let hits = 0;
+      for (let ch of query) if (t.includes(ch) || k.includes(ch)) hits++;
+      return hits > 0 ? Math.min(35, hits * 4) : 0;
+    }
+
+    function renderSearchResults(val) {
+      const q = (val || '').trim().toLowerCase();
+      const items = getSearchableActions()
+        .map(it => ({ it, score: scoreMatch(it, q) }))
+        .filter(x => x.score > 0)
+        .sort((a, b) => b.score - a.score);
+
+      const box = document.getElementById('funcSearchResults');
+      if (items.length === 0) {
+        box.innerHTML = '<div style="padding:14px;text-align:center;color:var(--muted);font-size:13px;">ไม่พบฟังก์ชันที่ใกล้เคียง</div>';
+        return;
+      }
+      box.innerHTML = items.map((x, idx) => `
+        <button type="button" class="choice-btn" onclick="executeSearchAction(${idx})">
+          <span>${x.it.title}</span>
+          <span style="color:var(--primary);">›</span>
+        </button>`).join('');
+      window._lastSearchItems = items.map(x => x.it);
+    }
+
+    function executeSearchAction(idx) {
+      closeFunctionSearchModal();
+      if (window._lastSearchItems && window._lastSearchItems[idx]) {
+        window._lastSearchItems[idx].action();
+      }
+    }
+
+    function scrollToSec(id) {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
 
     // ==========================================
-    // หน้าต่างเลือกเมนูเริ่มต้น (ครั้งเดียวตอนโหลดใหม่)
+    // ระบบเสนอไอเดีย / รีพอร์ท (หน้าบ้าน)
+    // ==========================================
+    function openFeedbackView() {
+      document.getElementById('mainDropdown').classList.remove('show');
+      document.getElementById('roomView').style.display = 'none';
+      document.getElementById('otherView').style.display = 'none';
+      document.getElementById('feedbackView').style.display = 'flex';
+      document.getElementById('headerSubtitle').textContent = 'เสนอไอเดีย & รีพอร์ทเพื่อพัฒนาระบบ';
+      loadPublicFeedbackList();
+    }
+
+    async function loadPublicFeedbackList() {
+      const box = document.getElementById('publicFeedbackList');
+      box.innerHTML = '<div style="padding:14px;font-size:12px;color:var(--muted);">กำลังดึงรายการข้อเสนอแนะจากชีต...</div>';
+      try {
+        const url = `${GAS_WEB_APP_URL}?key=${encodeURIComponent(GITHUB_SECRET_KEY)}&action=get_feedback`;
+        const resp = await fetch(url);
+        const json = await resp.json();
+        const list = json.feedbacks || [];
+        if (list.length === 0) {
+          box.innerHTML = '<div style="padding:14px;font-size:13px;color:var(--muted);">ยังไม่มีรายการข้อเสนอแนะ</div>';
+          return;
+        }
+        box.innerHTML = `<table class="info-table"><thead><tr><th style="width:165px;">วัน-เวลา</th><th>ข้อเสนอแนะ / รีพอร์ทพัฒนา</th></tr></thead><tbody>`
+          + list.map(f => `<tr><td class="notranslate" style="color:var(--muted);">${f.time}</td><td>${f.message}</td></tr>`).join('')
+          + '</tbody></table>';
+      } catch (e) {
+        box.innerHTML = '<div style="padding:14px;font-size:13px;color:#b91c1c;">โหลดรายการไม่สำเร็จ</div>';
+      }
+    }
+
+    async function submitPublicFeedback() {
+      const input = document.getElementById('feedbackInput');
+      const msg = input.value.trim();
+      const status = document.getElementById('fbStatusMsg');
+      if (!msg) return;
+      document.getElementById('sendFbBtn').disabled = true;
+      status.textContent = 'กำลังบันทึกลงแท็บ Log...';
+      try {
+        const url = `${GAS_WEB_APP_URL}?key=${encodeURIComponent(GITHUB_SECRET_KEY)}&action=feedback&msg=${encodeURIComponent(msg)}&device=${encodeURIComponent(getDeviceSummary())}`;
+        const resp = await fetch(url);
+        const json = await resp.json();
+        if (json.status === 'ok') {
+          input.value = '';
+          status.textContent = '✅ ส่งเรียบร้อยแล้ว ขอบคุณสำหรับคำแนะนำ!';
+          loadPublicFeedbackList();
+        } else {
+          status.textContent = '⚠️ ส่งไม่สำเร็จ';
+        }
+      } catch (e) {
+        status.textContent = '⚠️ เกิดข้อผิดพลาดในการส่ง';
+      } finally {
+        document.getElementById('sendFbBtn').disabled = false;
+      }
+    }
+
+    // ==========================================
+    // เมนูหลัก, ห้องเรียน & ตาราง
     // ==========================================
     function openStartupModal(rooms) {
       if (hasShownStartupModal) return;
       hasShownStartupModal = true;
-
-      const listEl = document.getElementById('startupRoomList');
-      listEl.innerHTML = (rooms || []).map(r => `
-        <div class="choice-btn" onclick="chooseStartupAction('room', '${r}')">
-          <span>ห้อง ${r}</span>
-          <span style="color:var(--primary);">›</span>
-        </div>
-      `).join('');
-
+      document.getElementById('startupRoomList').innerHTML = (rooms || []).map(r => `<div class="choice-btn" onclick="closeStartupModal(); selectRoom('${r}');"><span>ห้อง ${r}</span><span style="color:var(--primary);">›</span></div>`).join('');
       document.getElementById('startupLangBadge').textContent = document.getElementById('currentLangBadge').textContent;
       document.getElementById('startupModal').classList.add('open');
     }
+    function closeStartupModal() { document.getElementById('startupModal').classList.remove('open'); }
 
-    function closeStartupModal() {
-      document.getElementById('startupModal').classList.remove('open');
-    }
-
-    function chooseStartupAction(type, value) {
-      closeStartupModal();
-      if (type === 'other') {
-        openOtherView();
-      } else if (type === 'translate') {
-        openLangModal();
-      } else if (type === 'room' && value) {
-        selectRoom(value);
-      }
-    }
-
-    // ==========================================
-    // เมนูมุมขวาบน & การสลับหน้า
-    // ==========================================
-    function toggleMainMenu(e) {
-      e.stopPropagation();
-      document.getElementById('mainDropdown').classList.toggle('show');
-    }
-    document.addEventListener('click', () => {
-      document.getElementById('mainDropdown').classList.remove('show');
-    });
+    function toggleMainMenu(e) { e.stopPropagation(); document.getElementById('mainDropdown').classList.toggle('show'); }
+    document.addEventListener('click', () => document.getElementById('mainDropdown').classList.remove('show'));
 
     function buildMenuLists(rooms) {
-      const container = document.getElementById('dropdownRoomList');
-      container.innerHTML = rooms.map(r => `
+      document.getElementById('dropdownRoomList').innerHTML = rooms.map(r => `
         <div class="menu-item" id="menu-room-${r.replace('/', '-')}" onclick="selectRoom('${r}')">
-          <span>ห้อง ${r}</span>
-          <span class="check-mark" style="color:var(--primary);font-weight:700;"></span>
-        </div>
-      `).join('');
-    }
-
-    function formatRoomTitle(roomCode) {
-      const parts = roomCode.split('/');
-      if (parts.length === 2) {
-        return `ชั้นมัธยมศึกษาปีที่ ${parts[0]} ห้อง ${parts[1]}`;
-      }
-      return `ห้อง ${roomCode}`;
+          <span>ห้อง ${r}</span><span class="check-mark" style="color:var(--primary);font-weight:700;"></span>
+        </div>`).join('');
     }
 
     function selectRoom(roomCode, skipMenuClose) {
       currentRoom = roomCode;
       localStorage.setItem('selected_classroom', roomCode);
       if (!skipMenuClose) document.getElementById('mainDropdown').classList.remove('show');
-
       document.getElementById('otherView').style.display = 'none';
+      document.getElementById('feedbackView').style.display = 'none';
       document.getElementById('roomView').style.display = 'flex';
-      document.getElementById('headerSubtitle').textContent = formatRoomTitle(roomCode);
-
-      document.querySelectorAll('#dropdownRoomList .menu-item').forEach(el => {
-        el.style.color = '';
-        el.querySelector('.check-mark').textContent = '';
-      });
-      const activeItem = document.getElementById('menu-room-' + roomCode.replace('/', '-'));
-      if (activeItem) {
-        activeItem.style.color = 'var(--primary)';
-        activeItem.querySelector('.check-mark').textContent = '✓';
-      }
-
+      const p = roomCode.split('/');
+      document.getElementById('headerSubtitle').textContent = p.length === 2 ? `ชั้นมัธยมศึกษาปีที่ ${p[0]} ห้อง ${p[1]}` : `ห้อง ${roomCode}`;
+      document.querySelectorAll('#dropdownRoomList .menu-item').forEach(el => { el.style.color = ''; el.querySelector('.check-mark').textContent = ''; });
+      const active = document.getElementById('menu-room-' + roomCode.replace('/', '-'));
+      if (active) { active.style.color = 'var(--primary)'; active.querySelector('.check-mark').textContent = '✓'; }
       selectWeek('w1', 'สัปดาห์นี้ (W1)', document.getElementById('btn-w1'));
       renderRoomDetails(roomCode);
     }
@@ -803,367 +557,200 @@
     function openOtherView() {
       document.getElementById('mainDropdown').classList.remove('show');
       document.getElementById('roomView').style.display = 'none';
+      document.getElementById('feedbackView').style.display = 'none';
       document.getElementById('otherView').style.display = 'flex';
-      document.getElementById('headerSubtitle').textContent = 'เมนูอื่นๆ (เว็บไซต์โรงเรียน & เอกสารส่วนกลาง)';
-
+      document.getElementById('headerSubtitle').textContent = 'อื่นๆ (เว็บไซต์โรงเรียน & ลิงค์รวม)';
       const sites = appPayload.schoolWebsites || [];
       document.getElementById('schoolWebsitesGrid').innerHTML = sites.length
-        ? sites.map(s => `
-            <a class="site-card" href="${s.url}" target="_blank" rel="noopener">
-              <strong style="color:var(--primary);font-size:15px;">🔗 ${s.name}</strong>
-              <span style="font-size:12px;color:var(--muted);">${s.note}</span>
-            </a>
-          `).join('')
+        ? sites.map(s => `<a class="site-card" href="${s.url}" target="_blank" rel="noopener"><strong style="color:var(--primary);">🔗 ${s.name}</strong><span style="font-size:12px;color:var(--muted);">${s.note}</span></a>`).join('')
         : '<div style="color:var(--muted);font-size:13px;">ยังไม่มีรายการเว็บไซต์โรงเรียน</div>';
-
       renderFilesTable('globalFilesContainer', appPayload.globalFiles || []);
     }
 
     function backToRoomView() {
       if (currentRoom) selectRoom(currentRoom, true);
-      else if (appPayload.rooms && appPayload.rooms.length > 0) selectRoom(appPayload.rooms[0], true);
+      else if (appPayload && appPayload.rooms && appPayload.rooms.length > 0) selectRoom(appPayload.rooms[0], true);
     }
 
-    // ==========================================
-    // แสดงผลตารางเรียน 4 สัปดาห์ & ข้อมูลประจำห้อง
-    // ==========================================
     function selectWeek(weekKey, label, btnEl) {
       currentWeekKey = weekKey;
-      currentWeekLabel = label;
-
       document.querySelectorAll('.week-btn').forEach(b => b.classList.remove('active'));
       if (btnEl) btnEl.classList.add('active');
-
       document.getElementById('schWeekTag').textContent = '• ' + label;
       document.getElementById('dutyWeekTag').textContent = '• ' + label;
-
       const roomData = appPayload.data[currentRoom];
       if (!roomData) return;
-
       renderGridTable('scheduleContainer', roomData.schedules[weekKey] || [], true);
       renderGridTable('dutyContainer', roomData.duties[weekKey] || [], false);
     }
 
     function renderRoomDetails(roomCode) {
-      const roomData = appPayload.data[roomCode];
-      if (!roomData) return;
-
-      renderSimpleTable('homeworkContainer', roomData.homework || [], 'ไม่มีรายการการบ้านค้าง');
-      renderSimpleTable('eventsContainer', roomData.globalEventsForRoom ? mergeRoomAndGlobalEvents(roomData.globalEventsForRoom, roomData.events) : (roomData.events || []), 'ไม่มีกำหนดการเร็วๆ นี้');
-      renderFilesTable('roomFilesContainer', roomData.files || []);
+      const rd = appPayload.data[roomCode];
+      if (!rd) return;
+      renderSimpleTable('homeworkContainer', rd.homework || [], 'ไม่มีรายการการบ้านค้าง');
+      renderSimpleTable('eventsContainer', rd.globalEventsForRoom ? mergeRoomAndGlobal(rd.globalEventsForRoom, rd.events) : (rd.events || []), 'ไม่มีกำหนดการ');
+      renderFilesTable('roomFilesContainer', rd.files || []);
+      renderSimpleTable('membersContainer', rd.members || [], 'ยังไม่มีรายชื่อสมาชิกในห้อง');
     }
 
-    function mergeRoomAndGlobalEvents(globalList, roomList) {
-      if ((!globalList || globalList.length <= 1) && (!roomList || roomList.length <= 1)) return [];
-      const header = (globalList && globalList[0]) || (roomList && roomList[0]) || ['วันที่', 'รายการ', 'รายละเอียด', 'หมายเหตุ'];
-      let rows = [header];
-      if (globalList && globalList.length > 1) {
-        for (let i = 1; i < globalList.length; i++) rows.push(globalList[i]);
-      }
-      if (roomList && roomList.length > 1) {
-        for (let i = 1; i < roomList.length; i++) rows.push(roomList[i]);
-      }
-      return rows;
+    function parseThaiDateSortKey(str) {
+  if (!str) return 99999999;
+  const s = String(str).trim();
+  const m = s.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})/);
+  if (m) {
+    let d = +m[1], mo = +m[2], y = +m[3];
+    if (y < 100) y = (y >= 40) ? (y + 2500 - 543) : (y + 2000);
+    else if (y > 2400) y -= 543;
+    return y * 10000 + mo * 100 + d;
+  }
+  return 99999999;
+}
+
+function mergeRoomAndGlobal(globalRows, roomRows) {
+  const hasG = globalRows && globalRows.length > 1;
+  const hasR = roomRows && roomRows.length > 1;
+  if (!hasG && !hasR) return [];
+  const header = (globalRows && globalRows[0]) || (roomRows && roomRows[0]) || ['วันที่', 'รายการ', 'รายละเอียด', 'หมายเหตุ'];
+  let items = [];
+  if (hasG) {
+    for (let i = 1; i < globalRows.length; i++) {
+      let row = globalRows[i].slice();
+      row[1] = `${row[1] || ''} (รวม)`;
+      items.push({ row, key: parseThaiDateSortKey(row[0]), order: 0 });
     }
+  }
+  if (hasR) {
+    for (let i = 1; i < roomRows.length; i++) {
+      let row = roomRows[i].slice();
+      row[1] = `${row[1] || ''} (ห้อง)`;
+      items.push({ row, key: parseThaiDateSortKey(row[0]), order: 1 });
+    }
+  }
+  // เรียงตามวันที่ก่อน (ถ้าวันเดียวกัน ให้ (รวม) ขึ้นก่อน (ห้อง))
+  items.sort((a, b) => (a.key !== b.key) ? (a.key - b.key) : (a.order - b.order));
+  return [header, ...items.map(it => it.row)];
+}
 
-    function renderGridTable(containerId, matrix, highlightCurrentTime) {
-      const el = document.getElementById(containerId);
-      if (!matrix || matrix.length === 0) {
-        el.innerHTML = '<div style="padding:16px;color:var(--muted);">ไม่มีข้อมูลตาราง</div>';
-        return;
-      }
-
-      const nowInfo = highlightCurrentTime && currentWeekKey === 'w1' ? getCurrentThaiDayAndCol(matrix[0]) : { dayName: '', colIdx: -1 };
-
-      let html = '<table><thead><tr>';
-      matrix[0].forEach((cell, cIdx) => {
-        const text = typeof cell === 'object' ? cell.text : cell;
-        const isNowCol = (cIdx === nowInfo.colIdx);
-        html += `<th class="${isNowCol ? 'col-now' : ''}">${text}</th>`;
-      });
-      html += '</tr></thead><tbody>';
-
+    function renderGridTable(id, matrix, hl) {
+      const el = document.getElementById(id);
+      if (!matrix || matrix.length === 0) { el.innerHTML = '<div style="padding:14px;color:var(--muted);">ไม่มีข้อมูล</div>'; return; }
+      const nowInfo = hl && currentWeekKey === 'w1' ? getCurrentThaiDayAndCol(matrix[0]) : { dayName: '', colIdx: -1 };
+      let html = '<table><thead><tr>' + matrix[0].map((cell, ci) => `<th class="${ci === nowInfo.colIdx ? 'col-now' : ''}">${typeof cell === 'object' ? cell.text : cell}</th>`).join('') + '</tr></thead><tbody>';
       for (let r = 1; r < matrix.length; r++) {
-        const row = matrix[r];
-        const firstText = typeof row[0] === 'object' ? row[0].text : row[0];
-        const isTodayRow = (nowInfo.dayName && firstText.includes(nowInfo.dayName));
-
+        const row = matrix[r], first = typeof row[0] === 'object' ? row[0].text : row[0], isToday = nowInfo.dayName && first.includes(nowInfo.dayName);
         html += '<tr>';
         let c = 0;
         while (c < row.length) {
-          const cellObj = typeof row[c] === 'object' ? row[c] : { text: row[c], isChanged: false };
+          const obj = typeof row[c] === 'object' ? row[c] : { text: row[c], isChanged: false };
           let span = 1;
-          if (c > 0 && cellObj.text !== '') {
+          if (c > 0 && obj.text !== '') {
             while (c + span < row.length) {
-              const nextObj = typeof row[c + span] === 'object' ? row[c + span] : { text: row[c + span], isChanged: false };
-              if (nextObj.text === cellObj.text && nextObj.isChanged === cellObj.isChanged) {
-                span++;
-              } else {
-                break;
-              }
+              const nx = typeof row[c + span] === 'object' ? row[c + span] : { text: row[c + span], isChanged: false };
+              if (nx.text === obj.text && nx.isChanged === obj.isChanged) span++; else break;
             }
           }
-
-          let classes = [];
-          if (cellObj.isChanged) classes.push('cell-changed');
-          if (isTodayRow && nowInfo.colIdx >= c && nowInfo.colIdx < c + span) classes.push('cell-now');
-
-          html += `<td ${span > 1 ? `colspan="${span}"` : ''} class="${classes.join(' ')}">${cellObj.text || '-'}</td>`;
+          let cls = [];
+          if (obj.isChanged) cls.push('cell-changed');
+          if (isToday && nowInfo.colIdx >= c && nowInfo.colIdx < c + span) cls.push('cell-now');
+          html += `<td ${span > 1 ? `colspan="${span}"` : ''} class="${cls.join(' ')}">${obj.text || '-'}</td>`;
           c += span;
         }
         html += '</tr>';
       }
-
-      html += '</tbody></table>';
-      el.innerHTML = html;
+      el.innerHTML = html + '</tbody></table>';
     }
 
     function getCurrentThaiDayAndCol(headerRow) {
       const days = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
-      const now = new Date();
-      const dayName = days[now.getDay()];
-      const nowMins = now.getHours() * 60 + now.getMinutes();
-
-      let colIdx = -1;
+      const now = new Date(), dayName = days[now.getDay()], mins = now.getHours() * 60 + now.getMinutes();
       for (let c = 1; c < headerRow.length; c++) {
         const label = (typeof headerRow[c] === 'object' ? headerRow[c].text : headerRow[c]) || '';
-        const match = label.match(/(\d{1,2})[:.](\d{2})\s*-\s*(\d{1,2})[:.](\d{2})/);
-        if (match) {
-          const startMins = parseInt(match[1], 10) * 60 + parseInt(match[2], 10);
-          const endMins = parseInt(match[3], 10) * 60 + parseInt(match[4], 10);
-          if (nowMins >= startMins && nowMins < endMins) {
-            colIdx = c;
-            break;
-          }
-        }
+        const m = label.match(/(\d{1,2})[:.](\d{2})\s*-\s*(\d{1,2})[:.](\d{2})/);
+        if (m && mins >= (+m[1] * 60 + +m[2]) && mins < (+m[3] * 60 + +m[4])) return { dayName, colIdx: c };
       }
-      return { dayName, colIdx };
+      return { dayName, colIdx: -1 };
     }
 
-    function renderSimpleTable(containerId, rows, emptyText) {
-      const el = document.getElementById(containerId);
-      if (!rows || rows.length <= 1) {
-        el.innerHTML = `<div style="padding:16px;color:var(--muted);font-size:13px;">${emptyText}</div>`;
-        return;
-      }
-      let html = '<table class="info-table"><thead><tr>';
-      rows[0].forEach(h => html += `<th>${h || '-'}</th>`);
-      html += '</tr></thead><tbody>';
-      for (let r = 1; r < rows.length; r++) {
-        html += '<tr>';
-        rows[r].forEach(cell => html += `<td>${cell || '-'}</td>`);
-        html += '</tr>';
-      }
-      html += '</tbody></table>';
-      el.innerHTML = html;
+    function renderSimpleTable(id, rows, empty) {
+      const el = document.getElementById(id);
+      if (!rows || rows.length <= 1) { el.innerHTML = `<div style="padding:14px;color:var(--muted);font-size:13px;">${empty}</div>`; return; }
+      el.innerHTML = '<table class="info-table"><thead><tr>' + rows[0].map(h => `<th>${h || '-'}</th>`).join('') + '</tr></thead><tbody>'
+        + rows.slice(1).map(r => '<tr>' + r.map(c => `<td>${c || '-'}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
     }
 
-    function renderFilesTable(containerId, files) {
-      const el = document.getElementById(containerId);
-      if (!files || files.length === 0) {
-        el.innerHTML = '<div style="padding:16px;color:var(--muted);font-size:13px;">ยังไม่มีเอกสารหรือลิงก์</div>';
-        return;
-      }
-      let html = `<table class="info-table"><thead><tr>
-        <th>ชื่อเอกสาร / ลิงก์</th>
-        <th>หมายเหตุ</th>
-        <th style="width:110px;">เปิดดู</th>
-      </tr></thead><tbody>`;
-      files.forEach(f => {
-        const icon = f.isLink ? '🔗' : '📄';
-        html += `<tr>
-          <td><strong>${icon} ${f.name}</strong></td>
-          <td style="color:var(--muted);">${f.note || '-'}</td>
-          <td><a class="link-btn" href="${f.url}" target="_blank" rel="noopener">เปิดลิงก์ ↗</a></td>
-        </tr>`;
-      });
-      html += '</tbody></table>';
-      el.innerHTML = html;
+    function renderFilesTable(id, files) {
+      const el = document.getElementById(id);
+      if (!files || files.length === 0) { el.innerHTML = '<div style="padding:14px;color:var(--muted);font-size:13px;">ยังไม่มีลิงค์</div>'; return; }
+      el.innerHTML = '<table class="info-table"><thead><tr><th>ชื่อลิงค์</th><th>หมายเหตุ</th><th style="width:110px;">เปิดดู</th></tr></thead><tbody>'
+        + files.map(f => `<tr><td><strong>🔗 ${f.name}</strong></td><td style="color:var(--muted);">${f.note || '-'}</td><td><a class="link-btn" href="${f.url}" target="_blank" rel="noopener">เปิดลิงก์ ↗</a></td></tr>`).join('')
+        + '</tbody></table>';
     }
 
-    // ==========================================
-    // เลื่อนตารางซ้ายขวาด้วยลูกกลิ้งเมาส์ (Wheel) + ลากเมาส์ (Drag)
-    // ==========================================
+    // เลื่อนซ้ายขวาด้วยลูกกลิ้งเมาส์ + ลากเมาส์
     document.querySelectorAll('.table-scroll').forEach(slider => {
-      // 1. หมุนลูกกลิ้งเมาส์บนตารางที่เกินความกว้าง -> เลื่อนซ้ายขวาอัตโนมัติ
       slider.addEventListener('wheel', e => {
-        if (slider.scrollWidth > slider.clientWidth && e.deltaY !== 0) {
-          e.preventDefault();
-          slider.scrollLeft += e.deltaY;
-        }
+        if (slider.scrollWidth > slider.clientWidth && e.deltaY !== 0) { e.preventDefault(); slider.scrollLeft += e.deltaY; }
       }, { passive: false });
-
-      // 2. คลิกค้างแล้วลากซ้ายขวา
       let isDown = false, startX, scrollLeft;
-      slider.addEventListener('mousedown', e => {
-        isDown = true;
-        startX = e.pageX - slider.offsetLeft;
-        scrollLeft = slider.scrollLeft;
-      });
+      slider.addEventListener('mousedown', e => { isDown = true; startX = e.pageX - slider.offsetLeft; scrollLeft = slider.scrollLeft; });
       slider.addEventListener('mouseleave', () => isDown = false);
       slider.addEventListener('mouseup', () => isDown = false);
-      slider.addEventListener('mousemove', e => {
-        if (!isDown) return;
-        e.preventDefault();
-        const x = e.pageX - slider.offsetLeft;
-        slider.scrollLeft = scrollLeft - (x - startX) * 1.5;
-      });
+      slider.addEventListener('mousemove', e => { if (!isDown) return; e.preventDefault(); slider.scrollLeft = scrollLeft - (e.pageX - slider.offsetLeft - startX) * 1.5; });
     });
 
-    // ==========================================
-    // ระบบค้นหาและแปลภาษา (100+ ภาษา)
-    // ==========================================
+    // ระบบค้นหาและแปลภาษา
     const LANGUAGES_LIST = [
       { code: 'th', badge: 'TH', name: '🇹🇭 ไทย (Thai)' },
       { code: 'en', badge: 'EN', name: '🇬🇧 อังกฤษ (English)' },
-      { code: 'zh-CN', badge: 'ZH', name: '🇨🇳 จีนตัวย่อ (Chinese Simplified)' },
-      { code: 'zh-TW', badge: 'ZH-TW', name: '🇹🇼 จีนตัวเต็ม (Chinese Traditional)' },
+      { code: 'zh-CN', badge: 'ZH', name: '🇨🇳 จีนตัวย่อ (Chinese)' },
       { code: 'ja', badge: 'JA', name: '🇯🇵 ญี่ปุ่น (Japanese)' },
       { code: 'ko', badge: 'KO', name: '🇰🇷 เกาหลี (Korean)' },
       { code: 'lo', badge: 'LO', name: '🇱🇦 ลาว (Lao)' },
-      { code: 'my', badge: 'MY', name: '🇲🇲 พม่า (Myanmar / Burmese)' },
+      { code: 'my', badge: 'MY', name: '🇲🇲 พม่า (Burmese)' },
       { code: 'km', badge: 'KM', name: '🇰🇭 เขมร (Khmer)' },
       { code: 'vi', badge: 'VI', name: '🇻🇳 เวียดนาม (Vietnamese)' },
       { code: 'ms', badge: 'MS', name: '🇲🇾 มาเลย์ (Malay)' },
       { code: 'id', badge: 'ID', name: '🇮🇩 อินโดนีเซีย (Indonesian)' },
-      { code: 'tl', badge: 'TL', name: '🇵🇭 ตากาล็อก / ฟิลิปปินส์ (Filipino)' },
-      { code: 'hi', badge: 'HI', name: '🇮🇳 ฮินดี (Hindi)' },
-      { code: 'ar', badge: 'AR', name: '🇸🇦 อาหรับ (Arabic)' },
       { code: 'fr', badge: 'FR', name: '🇫🇷 ฝรั่งเศส (French)' },
       { code: 'de', badge: 'DE', name: '🇩🇪 เยอรมัน (German)' },
       { code: 'es', badge: 'ES', name: '🇪🇸 สเปน (Spanish)' },
-      { code: 'pt', badge: 'PT', name: '🇵🇹 โปรตุเกส (Portuguese)' },
       { code: 'ru', badge: 'RU', name: '🇷🇺 รัสเซีย (Russian)' },
-      { code: 'it', badge: 'IT', name: '🇮🇹 อิตาลี (Italian)' },
-      { code: 'nl', badge: 'NL', name: '🇳🇱 ดัตช์ (Dutch)' },
-      { code: 'sv', badge: 'SV', name: '🇸🇪 สวีเดน (Swedish)' },
-      { code: 'no', badge: 'NO', name: '🇳🇴 นอร์เวย์ (Norwegian)' },
-      { code: 'da', badge: 'DA', name: '🇩🇰 เดนมาร์ก (Danish)' },
-      { code: 'fi', badge: 'FI', name: '🇫🇮 ฟินแลนด์ (Finnish)' },
-      { code: 'pl', badge: 'PL', name: '🇵🇱 โปแลนด์ (Polish)' },
-      { code: 'tr', badge: 'TR', name: '🇹🇷 ตุรกี (Turkish)' },
-      { code: 'uk', badge: 'UK', name: '🇺🇦 ยูเครน (Ukrainian)' },
-      { code: 'el', badge: 'EL', name: '🇬🇷 กรีก (Greek)' },
-      { code: 'he', badge: 'HE', name: '🇮🇱 ฮีบรู (Hebrew)' },
-      { code: 'fa', badge: 'FA', name: '🇮🇷 เปอร์เซีย (Persian)' },
-      { code: 'bn', badge: 'BN', name: '🇧🇩 เบงกอล (Bengali)' },
-      { code: 'ta', badge: 'TA', name: '🇮🇳 ทมิฬ (Tamil)' },
-      { code: 'ur', badge: 'UR', name: '🇵🇰 อูรดู (Urdu)' },
-      { code: 'ne', badge: 'NE', name: '🇳🇵 เนปาล (Nepali)' },
-      { code: 'si', badge: 'SI', name: '🇱🇰 สิงหล (Sinhala)' },
-      { code: 'mn', badge: 'MN', name: '🇲🇳 มองโกเลีย (Mongolian)' },
-      { code: 'cs', badge: 'CS', name: '🇨🇿 เช็ก (Czech)' },
-      { code: 'hu', badge: 'HU', name: '🇭🇺 ฮังการี (Hungarian)' },
-      { code: 'ro', badge: 'RO', name: '🇷🇴 โรมาเนีย (Romanian)' },
-      { code: 'bg', badge: 'BG', name: '🇧🇬 บัลแกเรีย (Bulgarian)' },
-      { code: 'hr', badge: 'HR', name: '🇭🇷 โครเอเชีย (Croatian)' },
-      { code: 'sr', badge: 'SR', name: '🇷🇸 เซอร์เบีย (Serbian)' },
-      { code: 'sk', badge: 'SK', name: '🇸🇰 สโลวัก (Slovak)' },
-      { code: 'sl', badge: 'SL', name: '🇸🇮 สโลวีเนีย (Slovenian)' },
-      { code: 'et', badge: 'ET', name: '🇪🇪 เอสโตเนีย (Estonian)' },
-      { code: 'lv', badge: 'LV', name: '🇱🇻 ลัตเวีย (Latvian)' },
-      { code: 'lt', badge: 'LT', name: '🇱🇹 ลิทัวเนีย (Lithuanian)' },
-      { code: 'af', badge: 'AF', name: '🇿🇦 แอฟริกานส์ (Afrikaans)' },
-      { code: 'sw', badge: 'SW', name: '🇰🇪 สวาฮีลี (Swahili)' }
+      { code: 'ar', badge: 'AR', name: '🇸🇦 อาหรับ (Arabic)' }
     ];
 
-    function renderLangOptions(keyword) {
-      const q = (keyword || '').trim().toLowerCase();
-      const filtered = LANGUAGES_LIST.filter(item =>
-        item.name.toLowerCase().includes(q) ||
-        item.code.toLowerCase().includes(q) ||
-        item.badge.toLowerCase().includes(q)
-      );
-
-      const listEl = document.getElementById('langOptionsList');
-      if (filtered.length === 0) {
-        listEl.innerHTML = '<div style="padding:14px;text-align:center;color:var(--muted);font-size:13px;">ไม่พบภาษาที่ค้นหา</div>';
-        return;
-      }
-
-      const currentCode = localStorage.getItem('classroom_lang_code') || 'th';
-      listEl.innerHTML = filtered.map(item => `
-        <button type="button" class="choice-btn" style="${item.code === currentCode ? 'border-color:var(--primary);background:var(--primary-light);color:var(--primary);' : ''}" onclick="applyLanguage('${item.code}', '${item.badge}')">
-          <span>${item.name}</span>
-          <span class="lang-pill notranslate">${item.badge}</span>
-        </button>
-      `).join('');
+    function filterLanguages(kw) {
+      const q = (kw || '').trim().toLowerCase();
+      const filtered = LANGUAGES_LIST.filter(i => i.name.toLowerCase().includes(q) || i.code.toLowerCase().includes(q));
+      document.getElementById('langOptionsList').innerHTML = filtered.map(i => `<button type="button" class="choice-btn" onclick="applyLanguage('${i.code}', '${i.badge}')"><span>${i.name}</span><span class="lang-pill notranslate">${i.badge}</span></button>`).join('');
     }
-
-    function filterLanguages(val) {
-      renderLangOptions(val);
-    }
-
-    function openLangModal() {
-      document.getElementById('mainDropdown').classList.remove('show');
-      const input = document.getElementById('langSearchInput');
-      input.value = '';
-      renderLangOptions('');
-      document.getElementById('langModal').classList.add('open');
-      setTimeout(() => input.focus(), 100);
-    }
-
-    function closeLangModal() {
-      document.getElementById('langModal').classList.remove('open');
-    }
-
-    function applyLanguage(langCode, badgeText) {
-      localStorage.setItem('classroom_lang_code', langCode);
-      localStorage.setItem('classroom_lang_badge', badgeText);
-      document.getElementById('currentLangBadge').textContent = badgeText;
-      document.getElementById('startupLangBadge').textContent = badgeText;
+    function openLangModal() { document.getElementById('mainDropdown').classList.remove('show'); document.getElementById('langSearchInput').value = ''; filterLanguages(''); document.getElementById('langModal').classList.add('open'); }
+    function closeLangModal() { document.getElementById('langModal').classList.remove('open'); }
+    function applyLanguage(code, badge) {
+      localStorage.setItem('classroom_lang_code', code);
+      localStorage.setItem('classroom_lang_badge', badge);
+      document.getElementById('currentLangBadge').textContent = badge;
       closeLangModal();
-
-      if (langCode === 'th') {
-        document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-        location.reload();
-        return;
-      }
-
+      if (code === 'th') { document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;'; location.reload(); return; }
       document.documentElement.classList.add('translating-lock');
       const combo = document.querySelector('.goog-te-combo');
-      if (combo) {
-        combo.value = langCode;
-        combo.dispatchEvent(new Event('change'));
-      }
-      setTimeout(() => {
-        document.documentElement.classList.remove('translating-lock');
-      }, 350);
+      if (combo) { combo.value = code; combo.dispatchEvent(new Event('change')); }
+      setTimeout(() => document.documentElement.classList.remove('translating-lock'), 350);
     }
 
     function googleTranslateElementInit() {
       new google.translate.TranslateElement({ pageLanguage: 'th', autoDisplay: false }, 'google_translate_element');
-      const savedLang = localStorage.getItem('classroom_lang_code') || 'th';
-      const savedBadge = localStorage.getItem('classroom_lang_badge') || 'TH';
-      document.getElementById('currentLangBadge').textContent = savedBadge;
-
-      if (savedLang !== 'th') {
+      const saved = localStorage.getItem('classroom_lang_code') || 'th';
+      document.getElementById('currentLangBadge').textContent = localStorage.getItem('classroom_lang_badge') || 'TH';
+      if (saved !== 'th') {
         let tries = 0;
-        const waitCombo = setInterval(() => {
-          tries++;
-          const combo = document.querySelector('.goog-te-combo');
-          if (combo) {
-            clearInterval(waitCombo);
-            combo.value = savedLang;
-            combo.dispatchEvent(new Event('change'));
-            setTimeout(() => {
-              document.documentElement.classList.remove('translating-lock');
-            }, 300);
-          } else if (tries > 20) {
-            clearInterval(waitCombo);
-            document.documentElement.classList.remove('translating-lock');
-          }
+        const t = setInterval(() => {
+          tries++; const combo = document.querySelector('.goog-te-combo');
+          if (combo) { clearInterval(t); combo.value = saved; combo.dispatchEvent(new Event('change')); setTimeout(() => document.documentElement.classList.remove('translating-lock'), 300); }
+          else if (tries > 20) { clearInterval(t); document.documentElement.classList.remove('translating-lock'); }
         }, 100);
-      } else {
-        document.documentElement.classList.remove('translating-lock');
-      }
+      } else document.documentElement.classList.remove('translating-lock');
     }
 
-    // แจ้งเตือนสถานะอินเทอร์เน็ต
-    window.addEventListener('offline', () => document.getElementById('netBanner').style.display = 'block');
-    window.addEventListener('online', () => document.getElementById('netBanner').style.display = 'none');
-
-    // เริ่มต้นดึงข้อมูลเมื่อเปิดหน้าเว็บ
     fetchClassroomData();
   </script>
   <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
