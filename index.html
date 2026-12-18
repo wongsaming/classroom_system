@@ -104,9 +104,8 @@
     <div class="menu-wrapper">
       <button class="menu-btn" onclick="toggleMainMenu(event)" title="เมนู">⋮</button>
       <div id="mainDropdown" class="dropdown-menu">
-        <!-- ปุ่มค้นหาฟังก์ชัน อยู่บนสุดเหนือ "อื่นๆ" -->
         <div class="menu-item" style="color:#0f766e;" onclick="openFunctionSearchModal()">
-          <span>🔍 ค้นหาฟังก์ชัน / หน้า</span>
+          <span>🔍 ค้นหาฟังก์ชัน / สมาชิก</span>
           <span>›</span>
         </div>
         <div class="menu-item" style="color:#7e22ce;" onclick="openOtherView()">
@@ -157,7 +156,7 @@
     </section>
 
     <section class="card" id="sec-events">
-      <div class="card-header"><h2 class="card-title">📌 กำหนดการ &amp; กิจกรรม</h2></div>
+      <div class="card-header"><h2 class="card-title">📌 กำหนดการ &amp; กิจกรรม (เรียงตามวันที่)</h2></div>
       <div class="table-scroll" id="eventsContainer"></div>
     </section>
 
@@ -166,6 +165,7 @@
       <div class="table-scroll" id="roomFilesContainer"></div>
     </section>
 
+    <!-- ส่วนสมาชิกในห้อง / เลขที่ ด้านล่างสุด (ยืดยาวลงมาทั้งหมด ไม่จำกัดความสูง) -->
     <section class="card" id="sec-members">
       <div class="card-header"><h2 class="card-title">👥 สมาชิกในห้อง (เลขที่)</h2></div>
       <div id="membersContainer" style="overflow-x:auto;"></div>
@@ -222,15 +222,15 @@
     </div>
   </div>
 
-  <!-- หน้าต่างค้นหาฟังก์ชันการใช้งาน (รองรับทุกภาษาที่แปล) -->
+  <!-- หน้าต่างค้นหาฟังก์ชัน & สมาชิกในห้อง -->
   <div id="searchModal" class="modal-overlay">
     <div class="modal-card">
       <div class="modal-header">
-        <h3>🔍 ค้นหาฟังก์ชัน / หน้า</h3>
+        <h3>🔍 ค้นหาฟังก์ชัน / สมาชิก</h3>
         <button type="button" onclick="closeFunctionSearchModal()" style="border:none;background:none;font-size:20px;color:#64748b;cursor:pointer;">✕</button>
       </div>
       <div class="modal-body">
-        <input type="text" id="funcSearchInput" class="search-input" placeholder="พิมพ์สิ่งที่ต้องการ เช่น ตารางเรียน, เวร, การบ้าน, เสนอไอเดีย..." oninput="renderSearchResults(this.value)" />
+        <input type="text" id="funcSearchInput" class="search-input" placeholder="พิมพ์ เช่น ตารางเรียน, 35 1/5, ด.ช., เสนอไอเดีย..." oninput="renderSearchResults(this.value)" />
         <div id="funcSearchResults" style="display:flex;flex-direction:column;gap:6px;max-height:55vh;overflow-y:auto;"></div>
       </div>
     </div>
@@ -244,7 +244,7 @@
         <button type="button" onclick="closeStartupModal()" style="border:none;background:none;font-size:20px;color:#64748b;cursor:pointer;">✕</button>
       </div>
       <div class="modal-body">
-        <div class="choice-btn" style="color:#0f766e;" onclick="closeStartupModal(); openFunctionSearchModal();"><span>🔍 ค้นหาฟังก์ชัน / หน้า</span><span>›</span></div>
+        <div class="choice-btn" style="color:#0f766e;" onclick="closeStartupModal(); openFunctionSearchModal();"><span>🔍 ค้นหาฟังก์ชัน / สมาชิก</span><span>›</span></div>
         <div class="choice-btn" style="color:#7e22ce;" onclick="closeStartupModal(); openOtherView();"><span>📁 อื่นๆ</span><span>›</span></div>
         <div class="choice-btn" style="color:#c2410c;" onclick="closeStartupModal(); openFeedbackView();"><span>💡 เสนอไอเดีย / รีพอร์ท</span><span>›</span></div>
         <div class="choice-btn" style="color:#0284c7;" onclick="closeStartupModal(); openLangModal();"><span>🌐 แปลภาษา</span><span id="startupLangBadge" class="lang-pill notranslate">TH</span></div>
@@ -271,7 +271,7 @@
   <div id="google_translate_element" style="display:none;"></div>
 
   <script>
-    const GAS_WEB_APP_URL = 'ใส่_WEB_APP_URL_ของ_APPS_SCRIPT_ตรงนี้';
+    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxjEw6vkAN5pQV-MGcUuaezZ5N7e9ZFgfJKshEiz2DnyvPg6-GfVLNIPbZj75t72rrf/exec';
     const GITHUB_SECRET_KEY = 'gh_secret_987654';
 
     let appPayload = null;
@@ -316,11 +316,11 @@
 
       try {
         const url = `${GAS_WEB_APP_URL}?key=${encodeURIComponent(GITHUB_SECRET_KEY)}&action=fetch&ticket=${encodeURIComponent(ticketId)}&vid=${encodeURIComponent(visitorId)}`;
-        setLoaderStep(45, 'กำลังดึงข้อมูลตารางเรียน เวร และกำหนดการ...');
+        setLoaderStep(45, 'กำลังดึงข้อมูลตารางเรียน เวร กำหนดการ และสมาชิก...');
         const resp = await fetch(url, { method: 'GET', redirect: 'follow', signal: controller.signal });
         clearTimeout(timeoutId);
 
-        setLoaderStep(75, 'กำลังแปลงข้อมูลและจัดโครงสร้างหน้าเว็บ...');
+        setLoaderStep(75, 'กำลังแปลงข้อมูลและเรียงลำดับตามวันที่...');
         const text = await resp.text();
         let json;
         try { json = JSON.parse(text); } catch (e) { throw new Error('เซิร์ฟเวอร์ไม่ได้ส่งข้อมูล JSON (เช็กสิทธิ์ Deploy เป็น Anyone)'); }
@@ -360,7 +360,7 @@
     }
 
     // ==========================================
-    // ระบบค้นหาฟังก์ชัน (รองรับทุกภาษา & เรียงตามความใกล้เคียง)
+    // ระบบค้นหาฟังก์ชัน & สมาชิกในห้อง (รองรับทุกภาษา)
     // ==========================================
     function getSearchableActions() {
       const base = [
@@ -369,6 +369,7 @@
         { title: 'การบ้าน & งานที่สั่ง (Homework)', keywords: 'การบ้าน งานที่สั่ง ส่งงาน homework assignment 宿題 作业', action: () => { backToRoomView(); scrollToSec('sec-homework'); } },
         { title: 'กำหนดการ & กิจกรรม (Events)', keywords: 'กำหนดการ กิจกรรม ปฏิทิน สอบ events calendar schedule 行事 日程', action: () => { backToRoomView(); scrollToSec('sec-events'); } },
         { title: 'ลิงค์สำคัญประจำห้อง (Room Links)', keywords: 'ลิงค์ เอกสาร ไฟล์ ห้อง links files docs リンク 链接', action: () => { backToRoomView(); scrollToSec('sec-links'); } },
+        { title: 'สมาชิกในห้อง / เลขที่ (Members)', keywords: 'สมาชิก เลขที่ รายชื่อ นักเรียน member list student number 出席番号 名簿', action: () => { backToRoomView(); scrollToSec('sec-members'); } },
         { title: 'เลือกสัปดาห์ที่ 1 (W1)', keywords: 'สัปดาห์นี้ สัปดาห์ที่ 1 week 1 w1 this week', action: () => { backToRoomView(); selectWeek('w1', 'สัปดาห์นี้ (W1)', document.getElementById('btn-w1')); } },
         { title: 'เลือกสัปดาห์ที่ 2 (W2)', keywords: 'สัปดาห์หน้า สัปดาห์ที่ 2 week 2 w2 next week', action: () => { backToRoomView(); selectWeek('w2', 'สัปดาห์หน้า (W2)', document.getElementById('btn-w2')); } },
         { title: 'เลือกสัปดาห์ที่ 3 (W3)', keywords: 'สัปดาห์ที่ 3 week 3 w3', action: () => { backToRoomView(); selectWeek('w3', 'สัปดาห์ที่ 3 (W3)', document.getElementById('btn-w3')); } },
@@ -377,12 +378,12 @@
         { title: 'เสนอไอเดีย / รีพอร์ทพัฒนา (Feedback)', keywords: 'เสนอไอเดีย รีพอร์ท แจ้งปัญหา พัฒนา ฟีดแบค feedback report bug idea 報告 フィードバック 反馈', action: () => openFeedbackView() },
         { title: 'แปลภาษา (Translate)', keywords: 'แปลภาษา ภาษา language translate 翻訳 翻译', action: () => openLangModal() },
       ];
+
       (appPayload && appPayload.rooms ? appPayload.rooms : []).forEach(r => {
         base.push({ title: `เปิดห้อง ${r} (Room ${r})`, keywords: `ห้อง ${r} room ${r} class ${r}`, action: () => selectRoom(r) });
       });
-      return base;
 
-      // ค้นหาจากเลขที่ ห้อง หรือชื่อ-นามสกุล เช่น "35 1/5" หรือ "ด.ช."
+      // ค้นหาสมาชิกในห้อง เช่น "35 1/5" หรือ "ด.ช."
       if (appPayload && appPayload.data) {
         Object.keys(appPayload.data).forEach(room => {
           const mems = appPayload.data[room].members || [];
@@ -392,12 +393,13 @@
             if (!no && !fullName) continue;
             base.push({
               title: `เลขที่ ${no} ห้อง ${room} • ${fullName}`,
-              keywords: `${no} ${room} ${prefix} ${fname} ${lname} ${no} ${room}`,
+              keywords: `${no} ${room} ${prefix} ${fname} ${lname} เลขที่ ${no}`,
               action: () => { selectRoom(room); setTimeout(() => scrollToSec('sec-members'), 150); }
             });
           }
         });
       }
+      return base;
     }
 
     function openFunctionSearchModal() {
@@ -420,8 +422,9 @@
       if (t === query) return 100;
       if (t.startsWith(query)) return 80;
       if (t.includes(query)) return 60;
-      if (k.includes(query)) return 40;
-      // นับตัวอักษรที่ตรงกันเพื่อเรียงความใกล้เคียง
+      if (k.includes(query)) return 45;
+      const parts = query.split(/\s+/).filter(Boolean);
+      if (parts.length > 1 && parts.every(p => t.includes(p) || k.includes(p))) return 55;
       let hits = 0;
       for (let ch of query) if (t.includes(ch) || k.includes(ch)) hits++;
       return hits > 0 ? Math.min(35, hits * 4) : 0;
@@ -432,11 +435,12 @@
       const items = getSearchableActions()
         .map(it => ({ it, score: scoreMatch(it, q) }))
         .filter(x => x.score > 0)
-        .sort((a, b) => b.score - a.score);
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 60);
 
       const box = document.getElementById('funcSearchResults');
       if (items.length === 0) {
-        box.innerHTML = '<div style="padding:14px;text-align:center;color:var(--muted);font-size:13px;">ไม่พบฟังก์ชันที่ใกล้เคียง</div>';
+        box.innerHTML = '<div style="padding:14px;text-align:center;color:var(--muted);font-size:13px;">ไม่พบฟังก์ชันหรือสมาชิกที่ใกล้เคียง</div>';
         return;
       }
       box.innerHTML = items.map((x, idx) => `
@@ -517,7 +521,7 @@
     }
 
     // ==========================================
-    // เมนูหลัก, ห้องเรียน & ตาราง
+    // เมนูหลัก, ห้องเรียน & ตาราง (เรียงกำหนดการตามวันที่จริง)
     // ==========================================
     function openStartupModal(rooms) {
       if (hasShownStartupModal) return;
@@ -588,48 +592,48 @@
       const rd = appPayload.data[roomCode];
       if (!rd) return;
       renderSimpleTable('homeworkContainer', rd.homework || [], 'ไม่มีรายการการบ้านค้าง');
-      renderSimpleTable('eventsContainer', rd.globalEventsForRoom ? mergeRoomAndGlobal(rd.globalEventsForRoom, rd.events) : (rd.events || []), 'ไม่มีกำหนดการ');
+      renderSimpleTable('eventsContainer', mergeRoomAndGlobal(rd.globalEventsForRoom, rd.events), 'ไม่มีกำหนดการ');
       renderFilesTable('roomFilesContainer', rd.files || []);
       renderSimpleTable('membersContainer', rd.members || [], 'ยังไม่มีรายชื่อสมาชิกในห้อง');
     }
 
     function parseThaiDateSortKey(str) {
-  if (!str) return 99999999;
-  const s = String(str).trim();
-  const m = s.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})/);
-  if (m) {
-    let d = +m[1], mo = +m[2], y = +m[3];
-    if (y < 100) y = (y >= 40) ? (y + 2500 - 543) : (y + 2000);
-    else if (y > 2400) y -= 543;
-    return y * 10000 + mo * 100 + d;
-  }
-  return 99999999;
-}
+      if (!str) return 99999999;
+      const s = String(str).trim();
+      const m = s.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})/);
+      if (m) {
+        let d = +m[1], mo = +m[2], y = +m[3];
+        if (y < 100) y = (y >= 40) ? (y + 2500 - 543) : (y + 2000);
+        else if (y > 2400) y -= 543;
+        return y * 10000 + mo * 100 + d;
+      }
+      return 99999999;
+    }
 
-function mergeRoomAndGlobal(globalRows, roomRows) {
-  const hasG = globalRows && globalRows.length > 1;
-  const hasR = roomRows && roomRows.length > 1;
-  if (!hasG && !hasR) return [];
-  const header = (globalRows && globalRows[0]) || (roomRows && roomRows[0]) || ['วันที่', 'รายการ', 'รายละเอียด', 'หมายเหตุ'];
-  let items = [];
-  if (hasG) {
-    for (let i = 1; i < globalRows.length; i++) {
-      let row = globalRows[i].slice();
-      row[1] = `${row[1] || ''} (รวม)`;
-      items.push({ row, key: parseThaiDateSortKey(row[0]), order: 0 });
+    function mergeRoomAndGlobal(globalRows, roomRows) {
+      const hasG = globalRows && globalRows.length > 1;
+      const hasR = roomRows && roomRows.length > 1;
+      if (!hasG && !hasR) return [];
+      const header = (globalRows && globalRows[0]) || (roomRows && roomRows[0]) || ['วันที่', 'รายการ', 'รายละเอียด', 'หมายเหตุ'];
+      let items = [];
+      if (hasG) {
+        for (let i = 1; i < globalRows.length; i++) {
+          let row = globalRows[i].slice();
+          row[1] = `${row[1] || ''} (รวม)`;
+          items.push({ row, key: parseThaiDateSortKey(row[0]), order: 0 });
+        }
+      }
+      if (hasR) {
+        for (let i = 1; i < roomRows.length; i++) {
+          let row = roomRows[i].slice();
+          row[1] = `${row[1] || ''} (ห้อง)`;
+          items.push({ row, key: parseThaiDateSortKey(row[0]), order: 1 });
+        }
+      }
+      // เรียงตามวันที่ก่อน (ถ้าวันเดียวกัน ให้ (รวม) ขึ้นก่อน (ห้อง))
+      items.sort((a, b) => (a.key !== b.key) ? (a.key - b.key) : (a.order - b.order));
+      return [header, ...items.map(it => it.row)];
     }
-  }
-  if (hasR) {
-    for (let i = 1; i < roomRows.length; i++) {
-      let row = roomRows[i].slice();
-      row[1] = `${row[1] || ''} (ห้อง)`;
-      items.push({ row, key: parseThaiDateSortKey(row[0]), order: 1 });
-    }
-  }
-  // เรียงตามวันที่ก่อน (ถ้าวันเดียวกัน ให้ (รวม) ขึ้นก่อน (ห้อง))
-  items.sort((a, b) => (a.key !== b.key) ? (a.key - b.key) : (a.order - b.order));
-  return [header, ...items.map(it => it.row)];
-}
 
     function renderGridTable(id, matrix, hl) {
       const el = document.getElementById(id);
